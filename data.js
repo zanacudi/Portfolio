@@ -225,6 +225,13 @@ const LITREVIEW = [
 
 const MISC = [
   {
+    title: "GQ \u2014 The Geotechnical Quotient Test",
+    meta: "28 items, 7 domains, 25 minutes, scored like an IQ test",
+    description: "A reasoning test for geotechnical engineers built on the structure of a standard IQ test: seven domains \u2014 classification, effective stress and seepage, shear strength and critical state, consolidation, site characterisation, figure-based pattern reasoning, and judgement \u2014 with four items each in rising order of difficulty, weighted 1 to 3 points by the difficulty they were written to. The score is placed on a mean-100, SD-15 scale and comes with a domain profile and a worked explanation for every item. The page is candid that the scale is designed rather than normed: there is no standardisation sample behind it, so the percentile is what a normal curve implies from your score, not a rank against the profession. No sign-up, and nothing leaves the browser.",
+    tags: ["Interactive", "Geotechnical", "For fun"],
+    link: "gq-test.html"
+  },
+  {
     title: "How Food Affects the Brain",
     meta: "A seven-day eating plan, and what the evidence actually supports",
     description: "An illustrated week of meals built around the foods that keep appearing in cognitive-health research — oily fish, berries, leafy greens, nuts, legumes and fermented foods — with the reasoning behind each one, a per-day shopping list, and meat-free alternatives throughout. Deliberately careful about the evidence: the mechanisms that are well established are separated from the gut–brain research that is still developing, and nothing is presented as preventing or treating any condition.",

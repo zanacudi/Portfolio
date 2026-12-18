@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GQ — The Geotechnical Quotient Test</title>
+<meta name="description" content="A 28-item, 25-minute reasoning test for geotechnical engineers, built on the structure of a standard IQ test: seven domains, graded item difficulty, a scaled score and a domain profile. Nothing leaves your browser.">
+<meta property="og:title" content="GQ — The Geotechnical Quotient Test">
+<meta property="og:description" content="28 items, 25 minutes, seven domains of geotechnical reasoning. Scaled score, domain profile and a worked explanation for every item.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#121826;
+  --ink-soft:#56607a;
+  --ink-faint:#8a93a8;
+  --paper:#f6f7fa;
+  --card:#ffffff;
+  --line:#e2e6ee;
+  --line-soft:#eef1f6;
+  --accent:#2f5fd0;
+  --accent-dark:#1e429f;
+  --accent-wash:#eef3fe;
+  --gold:#b4802a;
+  --gold-wash:#fdf6e8;
+  --good:#15803d;
+  --good-wash:#eaf7ef;
+  --bad:#b4342a;
+  --bad-wash:#fdeeec;
+  --flag:#a1631c;
+  --shadow:0 1px 2px rgba(18,24,38,.05), 0 8px 24px rgba(18,24,38,.06);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.6; font-size:16px;
+}
+h1,h2,h3,.display{font-family:"Source Serif 4",Georgia,serif; font-weight:600; line-height:1.2; letter-spacing:-.01em}
+a{color:var(--accent)}
+.wrap{max-width:880px; margin:0 auto; padding:0 20px}
+
+/* ---------- top bar ---------- */
+.topbar{background:var(--ink); color:#dfe4ee; font-size:.84rem}
+.topbar .wrap{display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:10px; padding-bottom:10px; flex-wrap:wrap}
+.topbar a{color:#9dbcff; text-decoration:none}
+.topbar a:hover{text-decoration:underline}
+.view-counter{color:#7e8699; margin-left:8px}
+
+/* ---------- hero ---------- */
+.hero{background:linear-gradient(170deg,#162036 0%,#1d2b4a 55%,#223457 100%); color:#fff; padding:44px 0 40px}
+.hero h1{font-size:clamp(2.1rem,6vw,3.1rem); margin:0 0 6px; color:#fff}
+.hero .kicker{font-size:.76rem; letter-spacing:.18em; text-transform:uppercase; color:#8fb0ee; font-weight:600; margin:0 0 14px}
+.hero .lede{font-size:1.06rem; color:#c9d4e8; max-width:60ch; margin:0 0 20px}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 24px; padding:0; list-style:none}
+.chips li{font-size:.8rem; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); color:#dbe5f7; padding:5px 11px; border-radius:999px}
+.cta-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+
+/* ---------- buttons ---------- */
+.btn{
+  font-family:inherit; font-size:.95rem; font-weight:600; cursor:pointer;
+  border-radius:9px; border:1px solid transparent; padding:12px 22px;
+  background:var(--accent); color:#fff; transition:background .15s,border-color .15s,color .15s;
+  line-height:1.2;
+}
+.btn:hover{background:var(--accent-dark)}
+.btn.ghost{background:transparent; color:#cfdcf5; border-color:rgba(255,255,255,.3)}
+.btn.ghost:hover{background:rgba(255,255,255,.1); color:#fff}
+.btn.quiet{background:#fff; color:var(--ink); border-color:var(--line)}
+.btn.quiet:hover{background:var(--paper); border-color:#cfd6e4}
+.btn.small{padding:8px 14px; font-size:.86rem}
+.btn:disabled{opacity:.4; cursor:not-allowed}
+
+/* ---------- sections ---------- */
+.section{padding:40px 0}
+.section h2{font-size:1.6rem; margin:0 0 6px}
+.section .sub{color:var(--ink-soft); margin:0 0 22px; max-width:62ch}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:var(--shadow)}
+.grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px}
+.dom-card h3{font-size:1rem; margin:0 0 4px}
+.dom-card p{margin:0; font-size:.88rem; color:var(--ink-soft)}
+.dom-card .tag{display:inline-block; font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); background:var(--accent-wash); padding:3px 8px; border-radius:5px; margin-bottom:8px}
+.note{font-size:.88rem; color:var(--ink-soft)}
+.note strong{color:var(--ink)}
+
+/* ---------- test screen ---------- */
+#testScreen,#resultScreen{display:none}
+.exam-bar{
+  position:sticky; top:0; z-index:20; background:rgba(255,255,255,.94);
+  backdrop-filter:blur(8px); border-bottom:1px solid var(--line);
+}
+.exam-bar .wrap{display:flex; align-items:center; gap:14px; padding-top:11px; padding-bottom:11px; flex-wrap:wrap}
+.timer{font-variant-numeric:tabular-nums; font-weight:700; font-size:1.05rem; padding:4px 11px; border-radius:7px; background:var(--accent-wash); color:var(--accent-dark)}
+.timer.warn{background:#fdeeec; color:var(--bad)}
+.timer.off{background:var(--line-soft); color:var(--ink-soft)}
+.progress-meta{font-size:.85rem; color:var(--ink-soft); margin-right:auto}
+.bar{height:4px; background:var(--line-soft); border-radius:3px; overflow:hidden; width:100%}
+.bar span{display:block; height:100%; background:var(--accent); width:0; transition:width .2s}
+
+.q-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+.q-num{font-family:"Source Serif 4",Georgia,serif; font-size:1.5rem; font-weight:700; color:var(--ink-faint)}
+.q-dom{font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); background:var(--accent-wash); padding:3px 8px; border-radius:5px}
+.q-weight{font-size:.72rem; color:var(--ink-faint); margin-left:auto}
+.q-text{font-size:1.1rem; margin:0 0 16px}
+.q-text .given{display:block; margin-top:10px; font-size:.95rem; color:var(--ink-soft); border-left:3px solid var(--line); padding-left:12px}
+.fig-box{margin:0 0 18px; text-align:center}
+.fig{max-width:100%; height:auto}
+.fig-cap{font-size:.78rem; color:var(--ink-faint); margin-top:6px}
+
+.opts{display:flex; flex-direction:column; gap:9px; margin:0; padding:0; list-style:none}
+.opts.visual{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px}
+.opt{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  background:#fff; border:1.5px solid var(--line); border-radius:10px; padding:12px 14px;
+  font:inherit; font-size:.98rem; color:var(--ink); cursor:pointer; transition:border-color .12s,background .12s;
+}
+.opts.visual .opt{flex-direction:column; align-items:center; gap:7px; padding:12px 8px}
+.opt:hover{border-color:#b9c6e4; background:#fbfcff}
+.opt.sel{border-color:var(--accent); background:var(--accent-wash)}
+.opt .key{
+  flex:none; width:26px; height:26px; border-radius:6px; background:var(--line-soft); color:var(--ink-soft);
+  font-size:.82rem; font-weight:700; display:flex; align-items:center; justify-content:center;
+}
+.opt.sel .key{background:var(--accent); color:#fff}
+
+.nav-row{display:flex; align-items:center; gap:10px; margin-top:20px; flex-wrap:wrap}
+.flag-btn{margin-left:auto}
+.flag-btn.on{background:#fdf4e6; border-color:#e4c489; color:var(--flag)}
+
+.palette{display:grid; grid-template-columns:repeat(auto-fill,minmax(38px,1fr)); gap:6px; margin-top:8px}
+.pal{
+  aspect-ratio:1; border:1.5px solid var(--line); border-radius:7px; background:#fff;
+  font:inherit; font-size:.8rem; font-weight:600; color:var(--ink-soft); cursor:pointer; position:relative;
+}
+.pal:hover{border-color:#b9c6e4}
+.pal.done{background:var(--accent-wash); border-color:#b9c6e4; color:var(--accent-dark)}
+.pal.here{border-color:var(--accent); border-width:2.5px; color:var(--ink)}
+.pal.flag::after{content:""; position:absolute; top:3px; right:3px; width:6px; height:6px; border-radius:50%; background:var(--flag)}
+
+/* ---------- results ---------- */
+.score-hero{background:var(--ink); color:#fff; border-radius:16px; padding:30px 26px; text-align:center}
+.score-num{font-family:"Source Serif 4",Georgia,serif; font-size:clamp(3.6rem,15vw,5.6rem); font-weight:700; line-height:.95; color:#fff; margin:0}
+.score-label{font-size:.72rem; letter-spacing:.2em; text-transform:uppercase; color:#8fb0ee; font-weight:600; margin:0 0 4px}
+.score-band{font-size:1.2rem; color:#e5ebf7; margin:10px 0 2px; font-family:"Source Serif 4",Georgia,serif}
+.score-sub{font-size:.9rem; color:#9aa6bf; margin:0}
+.score-strip{display:flex; justify-content:center; gap:26px; flex-wrap:wrap; margin-top:20px; padding-top:18px; border-top:1px solid rgba(255,255,255,.14)}
+.score-strip div{text-align:center}
+.score-strip b{display:block; font-size:1.3rem; font-family:"Source Serif 4",Georgia,serif; color:#fff}
+.score-strip span{font-size:.74rem; color:#8c97b0; letter-spacing:.06em; text-transform:uppercase}
+
+.prof-row{display:grid; grid-template-columns:150px 1fr 58px; gap:10px; align-items:center; margin-bottom:9px; font-size:.88rem}
+.prof-row .nm{color:var(--ink-soft)}
+.prof-bar{height:11px; background:var(--line-soft); border-radius:6px; overflow:hidden}
+.prof-bar span{display:block; height:100%; border-radius:6px; background:var(--accent)}
+.prof-bar span.hi{background:var(--good)}
+.prof-bar span.lo{background:#d98324}
+.prof-row .vl{text-align:right; font-variant-numeric:tabular-nums; color:var(--ink); font-weight:600}
+
+.rev{border:1px solid var(--line); border-radius:12px; background:#fff; margin-bottom:10px; overflow:hidden}
+.rev summary{cursor:pointer; padding:13px 16px; display:flex; gap:11px; align-items:flex-start; font-size:.94rem; list-style:none}
+.rev summary::-webkit-details-marker{display:none}
+.rev .mark{flex:none; width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:700; color:#fff; margin-top:1px}
+.rev.ok .mark{background:var(--good)} .rev.no .mark{background:var(--bad)} .rev.sk .mark{background:var(--ink-faint)}
+.rev .body{padding:0 16px 16px 49px; font-size:.92rem; color:var(--ink-soft); border-top:1px solid var(--line-soft); padding-top:13px; margin-top:2px}
+.rev .body b{color:var(--ink)}
+.rev .ansline{margin:0 0 8px}
+.rev .ansline .good{color:var(--good); font-weight:600}
+.rev .ansline .bad{color:var(--bad); font-weight:600}
+.rev .ansline.vis{display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; margin-bottom:12px}
+.ans-tile{display:flex; flex-direction:column; gap:5px}
+.ans-tile span{font-size:.76rem; font-weight:700; letter-spacing:.03em}
+.ans-tile .good{color:var(--good)} .ans-tile .bad{color:var(--bad)}
+
+.callout{background:var(--gold-wash); border:1px solid #ecd9ae; border-left:4px solid var(--gold); border-radius:10px; padding:16px 18px; font-size:.9rem; color:#5b4517}
+.callout h3{margin:0 0 6px; font-size:1rem; color:#4a380f}
+.callout p{margin:0 0 8px} .callout p:last-child{margin:0}
+
+.share-box{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px}
+#shareText{
+  flex:1; min-width:260px; font:inherit; font-size:.88rem; padding:11px 13px; border-radius:9px;
+  border:1px solid var(--line); background:#fff; color:var(--ink-soft); resize:vertical; min-height:76px; line-height:1.5;
+}
+
+footer.site-foot{border-top:1px solid var(--line); padding:26px 0 34px; font-size:.84rem; color:var(--ink-faint); text-align:center}
+footer.site-foot a{color:var(--ink-soft)}
+
+.hide{display:none !important}
+@media (max-width:620px){
+  .section{padding:30px 0}
+  .prof-row{grid-template-columns:104px 1fr 48px; font-size:.8rem}
+  .card{padding:17px}
+  .hero{padding:34px 0 30px}
+}
+@media print{ .exam-bar,.cta-row,.share-box,.topbar{display:none} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <span><a href="index.html">&larr; Back to portfolio</a><span id="viewCounter" class="view-counter"></span></span>
+    <span>Zana Taher &middot; Geotechnical Engineering</span>
+  </div>
+</div>
+
+<!-- ======================= INTRO ======================= -->
+<div id="introScreen">
+  <header class="hero">
+    <div class="wrap">
+      <p class="kicker">Geotechnical Quotient</p>
+      <h1>The GQ Test</h1>
+      <p class="lede">An IQ test is a fixed set of graded problems, scored against a single scale. This one asks the
+        questions a geotechnical engineer actually reasons through &mdash; seven domains, twenty-eight items, each one
+        weighted by how hard it was built to be. You get a scaled score, a profile of where you are strong, and a
+        worked explanation for every item you meet.</p>
+      <ul class="chips">
+        <li>28 items</li><li>7 domains</li><li>25 minutes</li><li>No sign-up</li><li>Nothing leaves your browser</li>
+      </ul>
+      <div class="cta-row">
+        <button class="btn" id="startTimed">Start the timed test</button>
+        <button class="btn ghost" id="startPractice">Practice mode (untimed)</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>What it measures</h2>
+      <p class="sub">Four items per domain, in rising order of difficulty. A calculator, pencil and paper are
+        entirely welcome &mdash; this is a test of reasoning, not of mental arithmetic.</p>
+      <div class="grid2" id="domainGrid"></div>
+    </div>
+  </section>
+
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <div class="card">
+        <h2 style="font-size:1.3rem">How the score is built &mdash; and what it is not</h2>
+        <p class="note" style="margin:10px 0">Every item carries a weight of 1, 2 or 3 points according to the
+          difficulty it was written to, for 59 points in all. Your weighted fraction is placed on a scale with a mean
+          of 100 and a standard deviation of 15, in the manner of a conventional IQ scale: 60&nbsp;% of the available
+          points sits at 100, and every 0.18 of the fraction above or below that moves the score by 15 points. The
+          result is clipped to the range 55 to 145.</p>
+        <div class="callout">
+          <h3>The honest caveat</h3>
+          <p>This scale is <strong>designed, not normed</strong>. A real psychometric instrument earns its numbers from
+            a standardisation sample &mdash; a defined population, a representative draw from it, item analysis, and a
+            discrimination and difficulty parameter fitted to each question. None of that has been done here.</p>
+          <p>So the percentile you are shown is what a normal curve <em>implies</em> from your scaled score. It is a
+            well-defined transformation of how you did on these twenty-eight items, and it is a fair way to compare
+            yourself against yourself over time. It is not a rank against the profession. Treat the domain profile as
+            the useful part, and the headline number as the part that makes it a game.</p>
+        </div>
+        <p class="note" style="margin:16px 0 0"><strong>Privacy.</strong> There is no account, no server and no
+          analytics on your answers. Everything is computed in the page you are reading; your progress is kept in
+          your own browser's storage so a stray reload cannot wipe it, and it is cleared the moment you submit.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ======================= TEST ======================= -->
+<div id="testScreen">
+  <div class="exam-bar">
+    <div class="wrap">
+      <span class="timer" id="timer">25:00</span>
+      <span class="progress-meta" id="progMeta">Item 1 of 28 &middot; 0 answered</span>
+      <button class="btn small quiet" id="submitBtn">Submit &amp; score</button>
+      <div class="bar"><span id="progBar"></span></div>
+    </div>
+  </div>
+
+  <main class="section" style="padding-top:26px">
+    <div class="wrap">
+      <div class="card" id="qCard"></div>
+      <div class="nav-row">
+        <button class="btn quiet" id="prevBtn">&larr; Previous</button>
+        <button class="btn" id="nextBtn">Next &rarr;</button>
+        <button class="btn quiet small flag-btn" id="flagBtn">Flag for review</button>
+      </div>
+
+      <div class="card" style="margin-top:22px">
+        <h3 style="margin:0 0 4px; font-size:1rem">Item map</h3>
+        <p class="note" style="margin:0 0 10px; font-size:.82rem">Filled squares are answered; a dot marks an item you
+          flagged. Keys <b>1</b>&ndash;<b>5</b> pick an answer, the arrow keys move.</p>
+        <div class="palette" id="palette"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ======================= RESULTS ======================= -->
+<div id="resultScreen">
+  <main class="section">
+    <div class="wrap">
+      <div class="score-hero">
+        <p class="score-label">Geotechnical Quotient</p>
+        <p class="score-num" id="gqNum">&mdash;</p>
+        <p class="score-band" id="gqBand"></p>
+        <p class="score-sub" id="gqSub"></p>
+        <div class="score-strip">
+          <div><b id="stRaw">&mdash;</b><span>Weighted points</span></div>
+          <div><b id="stCorrect">&mdash;</b><span>Items correct</span></div>
+          <div><b id="stPct">&mdash;</b><span>Implied percentile</span></div>
+          <div><b id="stTime">&mdash;</b><span>Time taken</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:22px">
+        <h2 style="font-size:1.25rem; margin:0 0 4px">Domain profile</h2>
+        <p class="note" style="margin:0 0 16px">The share of the available weight you earned in each domain. This is
+          the part worth acting on.</p>
+        <div id="profile"></div>
+        <p class="note" id="profNote" style="margin:16px 0 0"></p>
+      </div>
+
+      <div class="card" style="margin-top:22px">
+        <h2 style="font-size:1.25rem; margin:0 0 4px">Share it</h2>
+        <p class="note" style="margin:0 0 4px">Edit it however you like &mdash; then challenge someone who will
+          beat you.</p>
+        <div class="share-box">
+          <textarea id="shareText" spellcheck="false"></textarea>
+        </div>
+        <div class="cta-row" style="margin-top:10px">
+          <button class="btn small" id="copyBtn">Copy to clipboard</button>
+          <button class="btn small quiet" id="retakeBtn">Take it again</button>
+          <a class="btn small quiet" href="index.html" style="text-decoration:none; display:inline-block">Back to portfolio</a>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:22px">
+        <h2 style="font-size:1.25rem; margin:0 0 4px">Every item, worked</h2>
+        <p class="note" style="margin:0 0 16px">Open any item for the answer and the reasoning. This is the half of
+          the test that is actually worth your time.</p>
+        <div id="review"></div>
+      </div>
+
+      <div class="callout" style="margin-top:22px">
+        <h3>Remember what this number is</h3>
+        <p>The scale is designed rather than normed: there is no standardisation sample behind it, so the percentile
+          is what a normal curve implies from your score on these twenty-eight items, not a rank against practising
+          engineers. Compare it against your own next attempt, not against a colleague's &mdash; and argue with any
+          explanation you think is wrong.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer class="site-foot">
+  <div class="wrap">
+    Built by <a href="index.html">Zana Taher</a> &middot; items and explanations are mine; corrections are welcome.
+  </div>
+</footer>
+
+<script>
+/* =====================================================================
+   Figures. Each returns an SVG string. Drawn from data so the geometry
+   is the geometry, not a sketch of it.
+   ===================================================================== */
+const SVGDEFS = `<defs>
+  <pattern id="pDots" width="8" height="8" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" fill="#fff"/><circle cx="2" cy="2" r="1.1" fill="#56607a"/><circle cx="6" cy="6" r="1.1" fill="#56607a"/>
+  </pattern>
+  <pattern id="pHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#56607a" stroke-width="1.6"/>
+  </pattern>
+  <pattern id="pLines" width="7" height="7" patternUnits="userSpaceOnUse">
+    <rect width="7" height="7" fill="#fff"/><line x1="0" y1="3.5" x2="7" y2="3.5" stroke="#56607a" stroke-width="1.6"/>
+  </pattern>
+</defs>`;
+
+function mohrPanel(s3, s1, tag){
+  const W=172,H=116,x0=18,x1=162,b=92,smax=520;
+  const sx = s => x0 + (s/smax)*(x1-x0);
+  const c=(s1+s3)/2, r=(s1-s3)/2, cx=sx(c), rr=(r/smax)*(x1-x0);
+  let t='';
+  for(const v of [0,100,200,300,400,500]){
+    t += `<line x1="${sx(v)}" y1="${b}" x2="${sx(v)}" y2="${b+4}" stroke="#b7bfd0" stroke-width="1"/>`;
+    if(v%200===0) t += `<text x="${sx(v)}" y="${b+15}" font-size="8" fill="#8a93a8" text-anchor="middle">${v}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="fig" role="img" aria-label="Mohr circle, sigma 3 ${s3}, sigma 1 ${s1}">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="8" fill="#fbfcfe" stroke="#e2e6ee"/>
+    <line x1="${x0}" y1="${b}" x2="${x1}" y2="${b}" stroke="#56607a" stroke-width="1.4"/>
+    <line x1="${x0}" y1="${b}" x2="${x0}" y2="18" stroke="#56607a" stroke-width="1.4"/>
+    ${t}
+    <circle cx="${cx}" cy="${b}" r="${rr}" fill="rgba(47,95,208,.10)" stroke="#2f5fd0" stroke-width="2"/>
+    <circle cx="${sx(s3)}" cy="${b}" r="2.4" fill="#2f5fd0"/><circle cx="${sx(s1)}" cy="${b}" r="2.4" fill="#2f5fd0"/>
+    ${tag?`<text x="${W/2}" y="13" font-size="10" font-weight="700" fill="#56607a" text-anchor="middle">${tag}</text>`:''}
+  </svg>`;
+}
+
+function gradationFig(){
+  const W=460,H=250,x0=52,x1=440,yt=18,yb=206;
+  const lo=Math.log10(100), hi=Math.log10(0.001);
+  const sx = d => x0 + (lo-Math.log10(d))/(lo-hi)*(x1-x0);
+  const sy = p => yb - (p/100)*(yb-yt);
+  let g='';
+  for(let e=2;e>=-3;e--){
+    for(let m=1;m<10;m++){
+      const d=m*Math.pow(10,e); if(d>100||d<0.001) continue;
+      const X=sx(d), major=(m===1);
+      g+=`<line x1="${X}" y1="${yt}" x2="${X}" y2="${yb}" stroke="${major?'#dfe4ee':'#f0f2f7'}" stroke-width="1"/>`;
+      if(major) g+=`<text x="${X}" y="${yb+15}" font-size="9" fill="#8a93a8" text-anchor="middle">${d>=1?d:d.toString()}</text>`;
+    }
+  }
+  for(let p=0;p<=100;p+=20){
+    g+=`<line x1="${x0}" y1="${sy(p)}" x2="${x1}" y2="${sy(p)}" stroke="#eef1f6" stroke-width="1"/>`;
+    g+=`<text x="${x0-7}" y="${sy(p)+3}" font-size="9" fill="#8a93a8" text-anchor="end">${p}</text>`;
+  }
+  /* Labels sit on an open stretch of each curve rather than at its end: all
+     four finish in the same bottom-right corner, where four letters would
+     land on top of one another. */
+  const curves=[
+    {n:'A', c:'#2f5fd0', at:[4.75,82,0,-9], p:[[19,100],[9.5,92],[4.75,82],[2,70],[0.85,57],[0.425,44],[0.25,34],[0.15,24],[0.075,15],[0.02,5],[0.005,1]]},
+    {n:'B', c:'#15803d', at:[0.6,96,0,-9],  p:[[2,100],[0.85,99],[0.6,96],[0.425,88],[0.3,66],[0.25,42],[0.18,14],[0.15,6],[0.075,2],[0.02,1],[0.005,0]]},
+    {n:'C', c:'#b4342a', at:[0.6,61,0,-10], p:[[19,100],[9.5,84],[4.75,70],[2,62],[0.85,61],[0.425,60],[0.25,58],[0.15,41],[0.075,13],[0.02,4],[0.005,1]]},
+    {n:'D', c:'#a1631c', at:[0.075,76,12,0],p:[[0.85,100],[0.425,98],[0.25,95],[0.15,89],[0.075,76],[0.02,47],[0.005,21],[0.002,9],[0.001,4]]}
+  ];
+  for(const cv of curves){
+    const pts=cv.p.map(q=>`${sx(q[0]).toFixed(1)},${sy(q[1]).toFixed(1)}`).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${cv.c}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    const [ad,ap,dx,dy]=cv.at;
+    g+=`<text x="${sx(ad)+dx}" y="${sy(ap)+dy}" font-size="13" font-weight="700" fill="${cv.c}"
+          text-anchor="middle" paint-order="stroke" stroke="#fbfcfe" stroke-width="4" stroke-linejoin="round">${cv.n}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="fig" role="img" aria-label="Four particle size distribution curves labelled A to D">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#fbfcfe" stroke="#e2e6ee"/>
+    ${g}
+    <rect x="${x0}" y="${yt}" width="${x1-x0}" height="${yb-yt}" fill="none" stroke="#56607a" stroke-width="1.2"/>
+    <text x="${(x0+x1)/2}" y="${H-6}" font-size="10" fill="#56607a" text-anchor="middle">Particle size (mm) — coarse to fine</text>
+    <text x="13" y="${(yt+yb)/2}" font-size="10" fill="#56607a" text-anchor="middle" transform="rotate(-90 13 ${(yt+yb)/2})">Percent passing</text>
+  </svg>`;
+}
+
+function stressPathFig(){
+  const W=460,H=270,x0=50,x1=440,yb=228,yt=18, pmax=420, qmax=440;
+  const sx=p=>x0+(p/pmax)*(x1-x0), sy=q=>yb-(q/qmax)*(yb-yt);
+  let g='';
+  for(let p=0;p<=400;p+=100){ g+=`<line x1="${sx(p)}" y1="${yt}" x2="${sx(p)}" y2="${yb}" stroke="#eef1f6"/><text x="${sx(p)}" y="${yb+15}" font-size="9" fill="#8a93a8" text-anchor="middle">${p}</text>`; }
+  for(let q=0;q<=400;q+=100){ g+=`<line x1="${x0}" y1="${sy(q)}" x2="${x1}" y2="${sy(q)}" stroke="#eef1f6"/><text x="${x0-7}" y="${sy(q)+3}" font-size="9" fill="#8a93a8" text-anchor="end">${q}</text>`; }
+  // critical state line, M = 1.2
+  g+=`<line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(366)}" y2="${sy(440)}" stroke="#8a93a8" stroke-width="1.6" stroke-dasharray="7 4"/>`;
+  /* the CSL label goes in the empty bottom-left, clear of where the paths end */
+  g+=`<text x="${sx(62)-6}" y="${sy(74)-8}" font-size="11" font-weight="700" fill="#56607a"
+        paint-order="stroke" stroke="#fbfcfe" stroke-width="4" stroke-linejoin="round">CSL</text>`;
+  const paths=[
+    {n:'A', c:'#2f5fd0', dx: 9, dy:  4, p:[[200,0],[250,150],[300,300],[333,400]]},
+    {n:'B', c:'#15803d', dx: 9, dy:  4, p:[[200,0],[200,120],[200,240],[200,330]]},
+    {n:'C', c:'#b4342a', dx:-16, dy:-10, p:[[200,0],[188,62],[163,108],[132,132],[106,127]]},
+    {n:'D', c:'#a1631c', dx: 9, dy:  7, p:[[200,0],[212,70],[232,150],[262,250],[300,355]]}
+  ];
+  for(const pa of paths){
+    const pts=pa.p.map(q=>`${sx(q[0]).toFixed(1)},${sy(q[1]).toFixed(1)}`).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${pa.c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const e=pa.p[pa.p.length-1];
+    g+=`<circle cx="${sx(e[0])}" cy="${sy(e[1])}" r="3.4" fill="${pa.c}"/>`;
+    g+=`<text x="${sx(e[0])+pa.dx}" y="${sy(e[1])+pa.dy}" font-size="13" font-weight="700" fill="${pa.c}"
+          paint-order="stroke" stroke="#fbfcfe" stroke-width="4" stroke-linejoin="round">${pa.n}</text>`;
+  }
+  g+=`<circle cx="${sx(200)}" cy="${sy(0)}" r="4.5" fill="#121826"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="fig" role="img" aria-label="Four effective stress paths in q p-prime space labelled A to D">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#fbfcfe" stroke="#e2e6ee"/>
+    ${g}
+    <line x1="${x0}" y1="${yb}" x2="${x1}" y2="${yb}" stroke="#56607a" stroke-width="1.3"/>
+    <line x1="${x0}" y1="${yb}" x2="${x0}" y2="${yt}" stroke="#56607a" stroke-width="1.3"/>
+    <text x="${(x0+x1)/2}" y="${H-6}" font-size="10" fill="#56607a" text-anchor="middle">Mean effective stress p′ (kPa)</text>
+    <text x="13" y="${(yt+yb)/2}" font-size="10" fill="#56607a" text-anchor="middle" transform="rotate(-90 13 ${(yt+yb)/2})">Deviator stress q (kPa)</text>
+  </svg>`;
+}
+
+/* shape + fill tile used by the matrix item */
+function tile(shape, fill, size){
+  const S=size||62, p=S*0.16, m=S/2, f=fill?`url(#p${fill})`:'#fff';
+  let s='';
+  if(shape==='circle') s=`<circle cx="${m}" cy="${m}" r="${m-p}" fill="${f}" stroke="#121826" stroke-width="2"/>`;
+  if(shape==='square') s=`<rect x="${p}" y="${p}" width="${S-2*p}" height="${S-2*p}" rx="3" fill="${f}" stroke="#121826" stroke-width="2"/>`;
+  if(shape==='tri')    s=`<polygon points="${m},${p} ${S-p},${S-p} ${p},${S-p}" fill="${f}" stroke="#121826" stroke-width="2" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" class="fig">${SVGDEFS}${s}</svg>`;
+}
+
+function matrixFig(){
+  const cells=[['circle','Dots'],['circle','Hatch'],['circle','Lines'],
+               ['square','Hatch'],['square','Lines'],['square','Dots'],
+               ['tri','Lines'],['tri','Dots'],null];
+  const S=62,g=10,pad=12,W=3*S+2*g+2*pad,H=W;
+  let inner='';
+  cells.forEach((c,i)=>{
+    const r=Math.floor(i/3), col=i%3, x=pad+col*(S+g), y=pad+r*(S+g);
+    if(c){
+      inner+=`<g transform="translate(${x},${y})">${tile(c[0],c[1],S).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</g>`;
+    }else{
+      inner+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" rx="5" fill="#f1f3f8" stroke="#b7bfd0" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="${x+S/2}" y="${y+S/2+9}" font-size="26" fill="#8a93a8" text-anchor="middle" font-weight="700">?</text>`;
+    }
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="fig" role="img" aria-label="Three by three matrix of shapes with fill patterns, bottom right cell missing">
+    ${SVGDEFS}<rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#fbfcfe" stroke="#e2e6ee"/>${inner}</svg>`;
+}
+
+/* =====================================================================
+   The item bank. w = weight (1 routine, 2 applied, 3 expert).
+   ===================================================================== */
+const DOMAINS = {
+  CLS:{name:'Classification & Index', blurb:'Atterberg limits, the A-line, phase relations, relative density — the arithmetic every report rests on.'},
+  EFF:{name:'Effective Stress & Seepage', blurb:'Terzaghi\u2019s principle under a moving water table, critical gradient, flow nets, and uplift beneath an excavation.'},
+  STR:{name:'Shear Strength & Critical State', blurb:'Mohr\u2013Coulomb, the Mohr circle at failure, SHANSEP, and the state parameter that decides whether a soil softens.'},
+  CON:{name:'Consolidation & Settlement', blurb:'Primary settlement over-consolidated and normally consolidated, the time factor, drainage path, and creep.'},
+  SIT:{name:'Site Characterisation', blurb:'CPT friction ratio and cone factors, SPT energy correction, and what the soil behaviour type index is screening for.'},
+  PAT:{name:'Pattern & Spatial Reasoning', blurb:'Read a figure and continue it: Mohr circle series, gradation shapes, stress paths, and an abstract matrix.'},
+  JUD:{name:'Judgement & Estimation', blurb:'Orders of magnitude, unit sanity, internal consistency, and the number in a report that should stop you.'}
+};
+
+const ITEMS = [
+/* ---------------- Classification & index ---------------- */
+{d:'CLS', w:1,
+ q:'An inorganic fine-grained soil has a liquid limit of 45 and a plastic limit of 22. Classify it under the Unified Soil Classification System.',
+ o:[['CL — lean clay',1],['ML — silt',0],['CH — fat clay',0],['MH — elastic silt',0]],
+ e:'PI = 45 − 22 = 23. The A-line is PI = 0.73(LL − 20) = 0.73 × 25 = 18.3. The point plots above the A-line, so it is a clay, and LL &lt; 50 makes it lean: <b>CL</b>. The trap is reading the LL alone — the A-line, not the liquid limit, decides clay from silt.'},
+{d:'CLS', w:1,
+ q:'A soil has a void ratio of 0.70, a specific gravity of solids of 2.70 and a degree of saturation of 60 %. What is the water content?',
+ o:[['15.6 %',1],['25.9 %',0],['42.0 %',0],['9.3 %',0]],
+ e:'From Se = wG<sub>s</sub>, w = Se/G<sub>s</sub> = (0.60 × 0.70)/2.70 = <b>15.6 %</b>. The 25.9 % option is what you get by forgetting S, i.e. assuming the soil is saturated.'},
+{d:'CLS', w:2,
+ q:'A sand has e<sub>max</sub> = 0.85, e<sub>min</sub> = 0.45, and an in-place void ratio of 0.60. What is its relative density?',
+ o:[['62.5 %',1],['37.5 %',0],['70.6 %',0],['25.0 %',0]],
+ e:'D<sub>r</sub> = (e<sub>max</sub> − e)/(e<sub>max</sub> − e<sub>min</sub>) = (0.85 − 0.60)/0.40 = <b>62.5 %</b>. The 37.5 % answer inverts the numerator, which flips a medium-dense sand into a loose one — a sign error with real consequences for a liquefaction screening.'},
+{d:'CLS', w:2,
+ q:'An inorganic soil has a liquid limit of 60 and a plasticity index of 22. Classify it.',
+ o:[['MH — elastic silt',1],['CH — fat clay',0],['CL — lean clay',0],['CL-ML — silty clay',0]],
+ e:'At LL = 60 the A-line sits at PI = 0.73(60 − 20) = 29.2. With PI = 22 the point is <em>below</em> the A-line, and LL ≥ 50, so it is an elastic silt, <b>MH</b>. A high liquid limit alone does not make a fat clay.'},
+
+/* ---------------- Effective stress & seepage ---------------- */
+{d:'EFF', w:1,
+ q:'A uniform sand deposit has a saturated unit weight of 19 kN/m³ and the water table at the ground surface. What is the vertical effective stress at 5 m depth? Take γ<sub>w</sub> = 9.81 kN/m³.',
+ o:[['46 kPa',1],['95 kPa',0],['49 kPa',0],['65 kPa',0]],
+ e:'σ<sub>v</sub> = 5 × 19 = 95 kPa, u = 5 × 9.81 = 49.1 kPa, so σ′<sub>v</sub> = <b>45.9 kPa</b>. The buoyant unit weight route gives the same thing: 5 × (19 − 9.81).'},
+{d:'EFF', w:2,
+ q:'In the same deposit the water table is drawn down to 2 m depth. Above the water table the moist unit weight is 17 kN/m³; below it the soil stays at 19 kN/m³. What is the vertical effective stress at 5 m depth now?',
+ o:[['61.6 kPa',1],['45.9 kPa',0],['91.0 kPa',0],['70.3 kPa',0]],
+ e:'σ<sub>v</sub> = 2 × 17 + 3 × 19 = 91 kPa; u = 3 × 9.81 = 29.4 kPa; σ′<sub>v</sub> = <b>61.6 kPa</b>. Drawing the water table down adds roughly 16 kPa of effective stress at this depth, which is precisely why dewatering settles the ground around an excavation.'},
+{d:'EFF', w:2,
+ q:'A soil has a saturated unit weight of 20 kN/m³. What upward hydraulic gradient brings the vertical effective stress to zero?',
+ o:[['1.04',1],['0.96',0],['2.04',0],['0.51',0]],
+ e:'i<sub>c</sub> = γ′/γ<sub>w</sub> = (20 − 9.81)/9.81 = <b>1.04</b>. Exceed it and the sand boils. The inverse, 0.96, is the common slip.'},
+{d:'EFF', w:3,
+ q:'An excavation is taken to 4 m depth in a clay of unit weight 18 kN/m³. A sand aquifer begins at 7 m below original ground level, and its piezometric head stands 6 m above the top of the sand. Check the base against uplift.',
+ o:[['FoS ≈ 0.92 — the base will heave',1],['FoS ≈ 1.09 — marginally stable',0],['FoS ≈ 1.33 — stable',0],['FoS ≈ 0.67 — the base will heave',0]],
+ e:'Below the formation level, 3 m of clay remains, giving a downward total stress at the top of the sand of 3 × 18 = <b>54 kPa</b>. The uplift pressure is 6 × 9.81 = <b>58.9 kPa</b>. FoS = 54/58.9 = <b>0.92</b>: the base lifts. Note that the clay\u2019s strength does not enter the classical check at all — it is a weight-against-pressure comparison, which is what makes it so unforgiving.'},
+
+/* ---------------- Shear strength & critical state ---------------- */
+{d:'STR', w:1,
+ q:'A clean sand has c′ = 0 and φ′ = 32°. What shear strength does the Mohr–Coulomb criterion give on a plane carrying an effective normal stress of 100 kPa?',
+ o:[['62.5 kPa',1],['53.0 kPa',0],['100 kPa',0],['46.6 kPa',0]],
+ e:'τ<sub>f</sub> = σ′<sub>n</sub> tan φ′ = 100 × tan 32° = <b>62.5 kPa</b>. The 53.0 kPa option is sin 32° — the sine belongs in the Mohr-circle form, not in this one.'},
+{d:'STR', w:2,
+ q:'A drained triaxial test on a cohesionless soil fails at σ′<sub>3</sub> = 100 kPa and σ′<sub>1</sub> = 300 kPa. What is the effective friction angle?',
+ o:[['30°',1],['36.9°',0],['26.6°',0],['45°',0]],
+ e:'sin φ′ = (σ′<sub>1</sub> − σ′<sub>3</sub>)/(σ′<sub>1</sub> + σ′<sub>3</sub>) = 200/400 = 0.50, so φ′ = <b>30°</b>. Taking the arctangent of 0.5 instead gives 26.6°, and using the deviator over twice the cell pressure gives 36.9°.'},
+{d:'STR', w:3,
+ q:'Using SHANSEP with s<sub>u</sub>/σ′<sub>v</sub> = 0.22 for the normally consolidated state and an exponent m = 0.8, estimate the undrained strength of a clay at σ′<sub>v</sub> = 200 kPa and OCR = 4.',
+ o:[['133 kPa',1],['44 kPa',0],['176 kPa',0],['101 kPa',0]],
+ e:'s<sub>u</sub> = 0.22 × σ′<sub>v</sub> × OCR<sup>m</sup> = 0.22 × 200 × 4<sup>0.8</sup> = 44 × 3.03 = <b>133 kPa</b>. Forgetting the OCR term leaves 44 kPa; treating the exponent as 1 gives 176 kPa, which overstates the strength of a heavily over-consolidated clay badly.'},
+{d:'STR', w:3,
+ q:'A tailings sand is measured at a state parameter ψ = +0.05. What behaviour should you expect in undrained shear?',
+ o:[['Contractive, strain-softening, and vulnerable to static liquefaction',1],['Dilative, strain-hardening, with a rising effective stress path',0],['Essentially rigid until it reaches the critical state line',0],['Contractive, but strain-hardening because ψ is small',0]],
+ e:'ψ = e − e<sub>cs</sub> at the same mean stress. A positive ψ means the soil sits <em>looser</em> than critical, so shearing drives it to contract; undrained, that contraction becomes pore pressure, effective stress falls, and the response softens after a peak. That is the static-liquefaction mechanism. The sign of ψ, not the density alone, is what tells you which way the soil will go.'},
+
+/* ---------------- Consolidation & settlement ---------------- */
+{d:'CON', w:2,
+ q:'A 4 m normally consolidated clay layer has C<sub>c</sub> = 0.30 and e₀ = 0.90. The effective stress at mid-depth rises from 100 kPa to 200 kPa. What is the primary consolidation settlement?',
+ o:[['190 mm',1],['361 mm',0],['95 mm',0],['120 mm',0]],
+ e:'S<sub>c</sub> = [C<sub>c</sub>/(1 + e₀)] H log(σ′<sub>f</sub>/σ′₀) = (0.30/1.90) × 4000 mm × log 2 = <b>190 mm</b>. The 361 mm answer drops the (1 + e₀) denominator; 95 mm uses ln instead of log₁₀ — which is off by a factor of 2.30.'},
+{d:'CON', w:2,
+ q:'The same 4 m layer drains to sand at both its top and its bottom, and c<sub>v</sub> = 3 m²/yr. How long until 90 % of primary consolidation is complete? Take T<sub>v</sub> = 0.848 at U = 90 %.',
+ o:[['1.13 years',1],['4.52 years',0],['0.28 years',0],['2.26 years',0]],
+ e:'With drainage both ways the drainage path is H<sub>dr</sub> = 2 m, so t = T<sub>v</sub>H<sub>dr</sub>²/c<sub>v</sub> = 0.848 × 4/3 = <b>1.13 yr</b>. Using the full 4 m gives 4.52 yr: the time goes with the <em>square</em> of the drainage path, which is why a single sand lens inside a clay can cut the schedule by a factor of four.'},
+{d:'CON', w:3,
+ q:'A 4 m clay with e₀ = 0.90, C<sub>c</sub> = 0.30 and C<sub>r</sub> = 0.05 is over-consolidated: σ′₀ = 100 kPa and σ′<sub>p</sub> = 200 kPa. A load raises the stress by 200 kPa. What is the primary settlement?',
+ o:[['143 mm',1],['190 mm',0],['232 mm',0],['98 mm',0]],
+ e:'The stress path crosses the preconsolidation pressure, so it takes two terms: S = (H/(1+e₀))[C<sub>r</sub> log(σ′<sub>p</sub>/σ′₀) + C<sub>c</sub> log(σ′<sub>f</sub>/σ′<sub>p</sub>)] = 2105 × [0.05 log 2 + 0.30 log 1.5] = 2105 × (0.0151 + 0.0528) = <b>143 mm</b>. Using C<sub>c</sub> across the whole range gives 232 mm and oversizes the works; using C<sub>r</sub> throughout gives 36 mm and undersizes them.'},
+{d:'CON', w:2,
+ q:'The same 4 m layer has a modified secondary compression index C<sub>αε</sub> = 0.005, with primary consolidation ending at one year. How much creep settlement accumulates between 1 year and 10 years?',
+ o:[['20 mm',1],['40 mm',0],['2 mm',0],['200 mm',0]],
+ e:'S<sub>s</sub> = C<sub>αε</sub> H log(t₂/t₁) = 0.005 × 4000 mm × log 10 = <b>20 mm</b>. Creep runs with the logarithm of time, so the next decade — 10 to 100 years — adds the same 20 mm again.'},
+
+/* ---------------- Site characterisation ---------------- */
+{d:'SIT', w:1,
+ q:'A CPT records a cone tip resistance of 5 MPa and a sleeve friction of 100 kPa. What is the friction ratio?',
+ o:[['2.0 %',1],['0.5 %',0],['20 %',0],['5.0 %',0]],
+ e:'R<sub>f</sub> = f<sub>s</sub>/q<sub>c</sub> × 100 = 0.1/5 × 100 = <b>2.0 %</b>. The arithmetic is trivial; the units are where it goes wrong, because q<sub>c</sub> is logged in MPa and f<sub>s</sub> in kPa.'},
+{d:'SIT', w:2,
+ q:'At a depth where the total overburden stress is 100 kPa, the corrected cone resistance is q<sub>t</sub> = 1.2 MPa. Using N<sub>kt</sub> = 15, estimate the undrained shear strength.',
+ o:[['73 kPa',1],['80 kPa',0],['110 kPa',0],['55 kPa',0]],
+ e:'s<sub>u</sub> = (q<sub>t</sub> − σ<sub>v</sub>)/N<sub>kt</sub> = (1200 − 100)/15 = <b>73 kPa</b>. Leaving the overburden in gives 80 kPa. N<sub>kt</sub> is not a constant of nature — it is a site-calibrated number, commonly 10 to 20, and the strength moves by a factor of two across that range.'},
+{d:'SIT', w:2,
+ q:'An SPT gives N = 20 using a hammer with a measured energy ratio of 75 %. What is N₆₀?',
+ o:[['25',1],['16',0],['20',0],['30',0]],
+ e:'N₆₀ = N × ER/60 = 20 × 75/60 = <b>25</b>. An efficient hammer drives the sampler further per blow, so the raw count understates the soil relative to the 60 % reference; the correction must raise it. Dividing the other way gives 16, which is the usual error.'},
+{d:'SIT', w:3,
+ q:'In a simplified liquefaction screening, a CPT sounding returns a soil behaviour type index I<sub>c</sub> of 2.8. What does the usual screening criterion do with that layer?',
+ o:[['Treats it as clay-like and screens it out of the simplified triggering procedure',1],['Treats it as clean sand and the most liquefiable layer in the profile',0],['Rejects the sounding, because I<sub>c</sub> cannot exceed 2.6',0],['Treats it as liquefiable but applies no fines correction',0]],
+ e:'I<sub>c</sub> rises as behaviour turns fine-grained, and the common cut-off is about 2.6: above it the material is taken as clay-like and assessed for cyclic softening rather than by a sand triggering curve. <b>Screened out</b> is right — but the cut-off is a convention, not a law, and transitional silts near 2.6 deserve sampling rather than a rule.'},
+
+/* ---------------- Pattern & spatial reasoning ---------------- */
+{d:'PAT', w:2,
+ q:'Three Mohr circles from a series of drained triaxial tests are shown below, in order. Which circle continues the series?',
+ fig:()=>`<div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap">${mohrPanel(50,150,'Test 1')}${mohrPanel(50,250,'Test 2')}${mohrPanel(50,350,'Test 3')}</div>`,
+ cap:'Horizontal axis: effective normal stress, kPa.',
+ visual:true,
+ o:[[mohrPanel(50,450),1],[mohrPanel(150,450),0],[mohrPanel(50,400),0],[mohrPanel(150,350),0]],
+ e:'The cell pressure is held at σ′<sub>3</sub> = 50 kPa throughout while the deviator grows by 100 kPa each test, so the next circle keeps its left-hand point at 50 and moves its right-hand point to <b>450 kPa</b>. The seductive distractor is the circle of the right size sitting at the wrong place: same radius, but σ′<sub>3</sub> has moved to 150, which would be a different test altogether.'},
+{d:'PAT', w:2,
+ q:'Four particle size distributions are plotted below. Which one is gap graded?',
+ fig:()=>gradationFig(),
+ cap:'Percent passing against particle size on a logarithmic scale.',
+ o:[['Curve C',1],['Curve A',0],['Curve B',0],['Curve D',0]],
+ e:'A gap-graded soil is missing a band of sizes, and that absence shows as a <b>flat shelf</b> in the curve — which is exactly what C does between roughly 2 mm and 0.25 mm. A is the smooth, broad S of a well-graded soil; B is the steep riser of a uniform sand; D is a fine-grained soil that never reaches the gravel sizes at all.'},
+{d:'PAT', w:3,
+ q:'Four effective stress paths are drawn from the same starting point in q–p′ space. Which one belongs to an undrained triaxial compression test on a loose, contractive sand?',
+ fig:()=>stressPathFig(),
+ cap:'Dashed line: critical state line. All four paths start from p′ = 200 kPa, q = 0.',
+ o:[['Path C',1],['Path A',0],['Path B',0],['Path D',0]],
+ e:'Undrained means no volume change, so a soil that wants to contract generates positive pore pressure instead, and p′ <em>falls</em>: the path bends to the <b>left</b>, as C does, until it reaches the critical state line at a low mean stress. A is the 3:1 path of a drained test. B holds p′ constant — a total stress path, or an undrained test generating no excess pressure at all. D swings right, which is the dilative response of a dense sand.'},
+{d:'PAT', w:3,
+ q:'One cell of the matrix is missing. Which tile belongs in it?',
+ fig:()=>matrixFig(),
+ cap:'Shape and fill both follow a rule.',
+ visual:true,
+ o:[[tile('tri','Hatch',84),1],[tile('tri','Dots',84),0],[tile('tri','Lines',84),0],[tile('square','Hatch',84),0],[tile('circle','Hatch',84),0]],
+ e:'The shape is set by the row — circle, square, triangle — so the missing tile is a <b>triangle</b>. The fill does not repeat down a column; it shifts one place along each row (dots, hatch, lines → hatch, lines, dots → lines, dots, <b>hatch</b>), so every fill appears exactly once in each row and each column. The answer is a hatched triangle. Checking the columns as well as the rows is what separates this from a guess.'},
+
+/* ---------------- Judgement & estimation ---------------- */
+{d:'JUD', w:2,
+ q:'A compacted clay liner is specified for a containment facility. Which order of magnitude of saturated hydraulic conductivity does a specification of this kind normally demand?',
+ o:[['10⁻⁹ m/s',1],['10⁻⁶ m/s',0],['10⁻³ m/s',0],['10⁻¹² m/s',0]],
+ e:'The familiar requirement is 1 × 10⁻⁷ cm/s, which is <b>1 × 10⁻⁹ m/s</b>. Above that the liner leaks faster than the design allows; 10⁻¹² m/s is below what a compacted natural clay reliably achieves in the field, and specifying it would be asking for a geomembrane under another name.'},
+{d:'JUD', w:2,
+ q:'A laboratory sheet reports a soil with porosity n = 0.60 and void ratio e = 0.50. What should you conclude?',
+ o:[['The two are inconsistent — n = 0.60 implies e = 1.50',1],['They are consistent; this is a loose silt',0],['They are consistent only if the soil is saturated',0],['They are consistent only if G\u209b exceeds 2.70',0]],
+ e:'e = n/(1 − n) = 0.60/0.40 = <b>1.50</b>, not 0.50. The relationship is purely geometric: it holds whatever the soil is, saturated or dry, whatever G<sub>s</sub> may be. A pair like this means a transcription error somewhere upstream, and it is worth finding before anything is derived from the sheet.'},
+{d:'JUD', w:2,
+ q:'A consolidation report gives c<sub>v</sub> = 3 m²/yr. What is that in SI base units?',
+ o:[['9.5 × 10⁻⁸ m²/s',1],['9.5 × 10⁻⁵ m²/s',0],['3.5 × 10⁻³ m²/s',0],['8.2 × 10⁻⁴ m²/s',0]],
+ e:'A year is 3.156 × 10⁷ s, so 3/3.156 × 10⁷ = <b>9.5 × 10⁻⁸ m²/s</b>. Consolidation coefficients get quoted in m²/yr, cm²/s and even ft²/day in the same report, and a factor of 10⁴ hidden in a unit is the easiest way to be out by a century on a settlement schedule.'},
+{d:'JUD', w:3,
+ q:'Four values appear in a draft report on a soft, normally consolidated marine clay. Which one should stop you first?',
+ o:[['φ′ = 42°',1],['w = 65 %',0],['s\u1d64 = 18 kPa',0],['C\u1d04 = 0.65',0]],
+ e:'A soft normally consolidated clay has a critical state friction angle in the region of 20° to 28°; <b>42°</b> belongs to a dense angular sand or a gravel, and in a stability analysis it would roughly double the available resistance. The other three hang together perfectly well: a high water content, a low undrained strength and a high compressibility are what a soft marine clay is. Values are suspicious as a <em>set</em>, not one at a time.'}
+];
+
+/* =====================================================================
+   State
+   ===================================================================== */
+const TOTAL_W = ITEMS.reduce((s,i)=>s+i.w,0);
+const LIMIT_S = 25*60;
+const STORE = 'gq-progress-v1';
+let order = [];           // option order per item
+let answers = [];         // chosen display index, or null
+let flags = [];
+let cur = 0, timed = true, remaining = LIMIT_S, started = 0, tick = null, done = false;
+
+function shuffled(n){
+  const a = Array.from({length:n},(_,i)=>i);
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function save(){
+  try{ localStorage.setItem(STORE, JSON.stringify({order,answers,flags,cur,timed,remaining,started})); }catch(e){}
+}
+function clearSave(){ try{ localStorage.removeItem(STORE); }catch(e){} }
+
+/* =====================================================================
+   Intro
+   ===================================================================== */
+(function buildIntro(){
+  const g = document.getElementById('domainGrid');
+  g.innerHTML = Object.keys(DOMAINS).map(k=>{
+    const n = ITEMS.filter(i=>i.d===k).length;
+    const w = ITEMS.filter(i=>i.d===k).reduce((s,i)=>s+i.w,0);
+    return `<div class="card dom-card"><span class="tag">${k}</span>
+      <h3>${DOMAINS[k].name}</h3><p>${DOMAINS[k].blurb}</p>
+      <p style="margin-top:8px; font-size:.78rem; color:var(--ink-faint)">${n} items &middot; ${w} points</p></div>`;
+  }).join('');
+})();
+
+/* =====================================================================
+   Test flow
+   ===================================================================== */
+function begin(isTimed, restored){
+  timed = isTimed;
+  if(!restored){
+    order = ITEMS.map(it=>shuffled(it.o.length));
+    answers = ITEMS.map(()=>null);
+    flags = ITEMS.map(()=>false);
+    cur = 0; remaining = LIMIT_S; started = Date.now();
+  }
+  done = false;
+  document.getElementById('introScreen').style.display='none';
+  document.getElementById('resultScreen').style.display='none';
+  document.getElementById('testScreen').style.display='block';
+  const t = document.getElementById('timer');
+  t.classList.toggle('off', !timed);
+  if(tick) clearInterval(tick);
+  if(timed){ tick = setInterval(onTick, 1000); } else { t.textContent = 'Untimed'; }
+  drawTimer(); render(); window.scrollTo(0,0);
+}
+
+function onTick(){
+  remaining--;
+  if(remaining<=0){ remaining=0; drawTimer(); finish(true); return; }
+  drawTimer(); if(remaining%5===0) save();
+}
+function drawTimer(){
+  if(!timed) return;
+  const t = document.getElementById('timer');
+  const m = Math.floor(remaining/60), s = remaining%60;
+  t.textContent = m+':'+String(s).padStart(2,'0');
+  t.classList.toggle('warn', remaining<=120);
+}
+
+function render(){
+  const it = ITEMS[cur], ord = order[cur];
+  const card = document.getElementById('qCard');
+  const figHtml = it.fig ? `<div class="fig-box">${it.fig()}${it.cap?`<div class="fig-cap">${it.cap}</div>`:''}</div>` : '';
+  const vis = it.visual ? ' visual' : '';
+  const keys = ['1','2','3','4','5'];
+  const opts = ord.map((srcIdx, dispIdx)=>{
+    const raw = it.o[srcIdx][0];
+    const body = it.visual ? raw : `<span>${raw}</span>`;
+    const sel = answers[cur]===dispIdx ? ' sel' : '';
+    return `<li><button class="opt${sel}" data-i="${dispIdx}">
+      <span class="key">${keys[dispIdx]}</span>${body}</button></li>`;
+  }).join('');
+  card.innerHTML = `
+    <div class="q-head">
+      <span class="q-num">${cur+1}</span>
+      <span class="q-dom">${DOMAINS[it.d].name}</span>
+      <span class="q-weight">${it.w} point${it.w>1?'s':''}</span>
+    </div>
+    <p class="q-text">${it.q}</p>
+    ${figHtml}
+    <ul class="opts${vis}">${opts}</ul>`;
+  card.querySelectorAll('.opt').forEach(b=>{
+    b.addEventListener('click', ()=>{ answers[cur]=+b.dataset.i; save(); render(); });
+  });
+  document.getElementById('prevBtn').disabled = cur===0;
+  document.getElementById('nextBtn').textContent = cur===ITEMS.length-1 ? 'Last item' : 'Next \u2192';
+  document.getElementById('nextBtn').disabled = cur===ITEMS.length-1;
+  const f = document.getElementById('flagBtn');
+  f.classList.toggle('on', flags[cur]);
+  f.textContent = flags[cur] ? 'Flagged' : 'Flag for review';
+  const n = answers.filter(a=>a!==null).length;
+  document.getElementById('progMeta').textContent = `Item ${cur+1} of ${ITEMS.length} \u00b7 ${n} answered`;
+  document.getElementById('progBar').style.width = (n/ITEMS.length*100)+'%';
+  drawPalette();
+}
+
+function drawPalette(){
+  const p = document.getElementById('palette');
+  p.innerHTML = ITEMS.map((_,i)=>{
+    const c = ['pal', answers[i]!==null?'done':'', i===cur?'here':'', flags[i]?'flag':''].filter(Boolean).join(' ');
+    return `<button class="${c}" data-i="${i}">${i+1}</button>`;
+  }).join('');
+  p.querySelectorAll('.pal').forEach(b=>b.addEventListener('click',()=>{ cur=+b.dataset.i; save(); render(); window.scrollTo({top:0,behavior:'smooth'}); }));
+}
+
+function move(d){
+  const n = cur + d;
+  if(n<0 || n>=ITEMS.length) return;
+  cur = n; save(); render(); window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.getElementById('prevBtn').onclick = ()=>move(-1);
+document.getElementById('nextBtn').onclick = ()=>move(1);
+document.getElementById('flagBtn').onclick = ()=>{ flags[cur]=!flags[cur]; save(); render(); };
+document.getElementById('submitBtn').onclick = ()=>{
+  const left = answers.filter(a=>a===null).length;
+  if(left>0 && !confirm(left+' item'+(left>1?'s are':' is')+' still unanswered. Submit anyway?')) return;
+  finish(false);
+};
+document.getElementById('startTimed').onclick = ()=>begin(true,false);
+document.getElementById('startPractice').onclick = ()=>begin(false,false);
+document.getElementById('retakeBtn').onclick = ()=>{ clearSave(); begin(timed,false); };
+
+document.addEventListener('keydown', e=>{
+  if(document.getElementById('testScreen').style.display!=='block') return;
+  if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT') return;
+  if(e.key==='ArrowRight'){ move(1); e.preventDefault(); }
+  else if(e.key==='ArrowLeft'){ move(-1); e.preventDefault(); }
+  else if(/^[1-5]$/.test(e.key)){
+    const i = +e.key-1;
+    if(i < ITEMS[cur].o.length){ answers[cur]=i; save(); render(); }
+  }
+});
+
+/* =====================================================================
+   Scoring
+   ===================================================================== */
+function normCdf(z){ // Abramowitz & Stegun 7.1.26 on the error function
+  const t = 1/(1+0.3275911*Math.abs(z)/Math.SQRT2);
+  const y = 1 - (((((1.061405429*t - 1.453152027)*t) + 1.421413741)*t - 0.284496736)*t + 0.254829592)*t*Math.exp(-z*z/2);
+  return z>=0 ? 0.5*(1+y) : 0.5*(1-y);
+}
+function ordinal(n){
+  const t=n%100;
+  if(t>=11 && t<=13) return n+'th';
+  return n + (['th','st','nd','rd'][n%10] || 'th');
+}
+function band(gq){
+  if(gq>=130) return ['Exceptional', 'Across every domain, and on the hard items too. The kind of profile that gets handed the odd problems.'];
+  if(gq>=120) return ['Senior practitioner', 'Comfortable well past the routine items, including where judgement rather than a formula decides.'];
+  if(gq>=110) return ['Strong working knowledge', 'The fundamentals are solid and the applied items mostly fell. The expert-weighted items are where the headroom is.'];
+  if(gq>=90)  return ['Solid fundamentals', 'The core is there. Look at the domain profile below — the gap is usually one or two domains, not a general one.'];
+  if(gq>=75)  return ['Developing', 'Some domains are holding and others are not. The worked explanations below are the fastest route from here.'];
+  return ['Worth a refresher', 'Read the explanations rather than the number. Every item has its reasoning written out, and the second attempt tends to look very different.'];
+}
+
+function finish(timeOut){
+  if(done) return;
+  done = true;
+  if(tick) clearInterval(tick);
+  clearSave();
+
+  let earned=0, correct=0;
+  const perDom={};
+  Object.keys(DOMAINS).forEach(k=>perDom[k]={got:0,max:0});
+  ITEMS.forEach((it,i)=>{
+    perDom[it.d].max += it.w;
+    const disp = answers[i];
+    const ok = disp!==null && it.o[order[i][disp]][1]===1;
+    if(ok){ earned+=it.w; correct++; perDom[it.d].got+=it.w; }
+  });
+
+  const frac = earned/TOTAL_W;
+  let gq = Math.round(100 + 15*(frac-0.60)/0.18);
+  gq = Math.max(55, Math.min(145, gq));
+  /* A whole number, held off the extremes: the scale is not normed, and a
+     percentile quoted to a tenth would claim a precision it has not earned. */
+  const pct = Math.min(99, Math.max(1, Math.round(normCdf((gq-100)/15)*100)));
+  const [bname, bdesc] = band(gq);
+
+  document.getElementById('gqNum').textContent = gq;
+  document.getElementById('gqBand').textContent = bname;
+  document.getElementById('gqSub').textContent = bdesc;
+  document.getElementById('stRaw').textContent = earned+' / '+TOTAL_W;
+  document.getElementById('stCorrect').textContent = correct+' / '+ITEMS.length;
+  document.getElementById('stPct').textContent = ordinal(pct);
+  const secs = timed ? (LIMIT_S - remaining) : Math.round((Date.now()-started)/1000);
+  document.getElementById('stTime').textContent =
+    Math.floor(secs/60)+'m '+String(secs%60).padStart(2,'0')+'s' + (timed?'':' (untimed)');
+
+  // domain profile, strongest first
+  const rows = Object.keys(DOMAINS).map(k=>({k, p: perDom[k].max? perDom[k].got/perDom[k].max : 0, ...perDom[k]}))
+                 .sort((a,b)=>b.p-a.p);
+  document.getElementById('profile').innerHTML = rows.map(r=>{
+    const cls = r.p>=0.75?'hi':(r.p<0.5?'lo':'');
+    return `<div class="prof-row"><span class="nm">${DOMAINS[r.k].name}</span>
+      <span class="prof-bar"><span class="${cls}" style="width:${Math.max(2,r.p*100)}%"></span></span>
+      <span class="vl">${Math.round(r.p*100)}%</span></div>`;
+  }).join('');
+  const best = rows[0], worst = rows[rows.length-1];
+  document.getElementById('profNote').innerHTML = (best.p===worst.p)
+    ? 'Your profile is flat across the seven domains — unusual, and a good sign of breadth.'
+    : `Strongest: <strong>${DOMAINS[best.k].name}</strong> at ${Math.round(best.p*100)}%. Thinnest: <strong>${DOMAINS[worst.k].name}</strong> at ${Math.round(worst.p*100)}%. With only four items a domain, read these as a direction to look in, not a measurement.`;
+
+  // share text
+  const strength = (best.p===worst.p)
+    ? 'even across all seven domains'
+    : `strongest in ${DOMAINS[best.k].name}`;
+  document.getElementById('shareText').value =
+`I scored GQ ${gq} on the Geotechnical Quotient test — ${correct} of ${ITEMS.length} items, ${strength}.
+
+28 items, 7 domains, 25 minutes, and a worked explanation for every one. Think you can beat it?
+
+${location.href.split('#')[0]}`;
+
+  // item review
+  document.getElementById('review').innerHTML = ITEMS.map((it,i)=>{
+    const disp = answers[i];
+    const correctSrc = it.o.findIndex(o=>o[1]===1);
+    const chosenSrc = disp===null ? null : order[i][disp];
+    const ok = chosenSrc===correctSrc;
+    const cls = disp===null ? 'sk' : (ok?'ok':'no');
+    const mark = disp===null ? '–' : (ok?'\u2713':'\u2717');
+    /* A picture cannot sit inside a sentence, so the visual items name the
+       two tiles above them instead of reading them out. */
+    let line;
+    if(it.visual){
+      const tileBlock = (cap, cls, src) =>
+        `<div class="ans-tile"><span class="${cls}">${cap}</span>${it.o[src][0]}</div>`;
+      line = `<div class="ansline vis">
+        ${disp===null ? '' : (ok ? '' : tileBlock('You answered','bad',chosenSrc))}
+        ${tileBlock(disp===null ? 'Not answered — the answer' : (ok?'You answered, correctly':'The answer'),'good',correctSrc)}
+      </div>`;
+    }else{
+      const label = s => it.o[s][0];
+      line = disp===null
+        ? `<p class="ansline">Not answered. The answer is <span class="good">${label(correctSrc)}</span>.</p>`
+        : (ok ? `<p class="ansline">You answered <span class="good">${label(correctSrc)}</span>.</p>`
+              : `<p class="ansline">You answered <span class="bad">${label(chosenSrc)}</span>; the answer is <span class="good">${label(correctSrc)}</span>.</p>`);
+    }
+    return `<details class="rev ${cls}">
+      <summary><span class="mark">${mark}</span>
+        <span><b>${i+1}.</b> ${it.q.replace(/<[^>]+>/g,'').slice(0,105)}${it.q.length>105?'…':''}
+        <span style="color:var(--ink-faint); font-size:.82rem"> — ${DOMAINS[it.d].name}, ${it.w} pt</span></span>
+      </summary>
+      <div class="body">${it.fig?`<div class="fig-box" style="text-align:left">${it.fig()}</div>`:''}${line}${it.e}</div>
+    </details>`;
+  }).join('');
+
+  document.getElementById('testScreen').style.display='none';
+  document.getElementById('resultScreen').style.display='block';
+  window.scrollTo(0,0);
+  if(timeOut) setTimeout(()=>alert('Time is up — the test was scored where you left it.'), 150);
+}
+
+document.getElementById('copyBtn').onclick = async ()=>{
+  const ta = document.getElementById('shareText');
+  try{ await navigator.clipboard.writeText(ta.value); }
+  catch(e){ ta.select(); document.execCommand('copy'); }
+  const b = document.getElementById('copyBtn');
+  b.textContent='Copied'; setTimeout(()=>b.textContent='Copy to clipboard',1600);
+};
+
+/* restore an interrupted attempt */
+(function restore(){
+  let s=null;
+  try{ s = JSON.parse(localStorage.getItem(STORE)||'null'); }catch(e){}
+  if(!s || !s.answers || s.answers.length!==ITEMS.length) return;
+  const n = s.answers.filter(a=>a!==null).length;
+  if(n===0){ clearSave(); return; }
+  if(!confirm('You have an attempt in progress ('+n+' of '+ITEMS.length+' answered). Pick it up where you left off?')){ clearSave(); return; }
+  order=s.order; answers=s.answers; flags=s.flags; cur=s.cur; remaining=s.remaining; started=s.started;
+  begin(s.timed, true);
+})();
+</script>
+<script src="view-counter.js"></script>
+</body>
+</html>
