@@ -360,18 +360,6 @@ footer.site-foot a{color:var(--ink-soft)}
    Figures. Each returns an SVG string. Drawn from data so the geometry
    is the geometry, not a sketch of it.
    ===================================================================== */
-const SVGDEFS = `<defs>
-  <pattern id="pDots" width="8" height="8" patternUnits="userSpaceOnUse">
-    <rect width="8" height="8" fill="#fff"/><circle cx="2" cy="2" r="1.1" fill="#56607a"/><circle cx="6" cy="6" r="1.1" fill="#56607a"/>
-  </pattern>
-  <pattern id="pHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-    <rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="#56607a" stroke-width="1.6"/>
-  </pattern>
-  <pattern id="pLines" width="7" height="7" patternUnits="userSpaceOnUse">
-    <rect width="7" height="7" fill="#fff"/><line x1="0" y1="3.5" x2="7" y2="3.5" stroke="#56607a" stroke-width="1.6"/>
-  </pattern>
-</defs>`;
-
 function mohrPanel(s3, s1, tag){
   const W=172,H=116,x0=18,x1=162,b=92,smax=520;
   const sx = s => x0 + (s/smax)*(x1-x0);
@@ -471,33 +459,64 @@ function stressPathFig(){
   </svg>`;
 }
 
-/* shape + fill tile used by the matrix item */
-function tile(shape, fill, size){
-  const S=size||62, p=S*0.16, m=S/2, f=fill?`url(#p${fill})`:'#fff';
-  let s='';
-  if(shape==='circle') s=`<circle cx="${m}" cy="${m}" r="${m-p}" fill="${f}" stroke="#121826" stroke-width="2"/>`;
-  if(shape==='square') s=`<rect x="${p}" y="${p}" width="${S-2*p}" height="${S-2*p}" rx="3" fill="${f}" stroke="#121826" stroke-width="2"/>`;
-  if(shape==='tri')    s=`<polygon points="${m},${p} ${S-p},${S-p} ${p},${S-p}" fill="${f}" stroke="#121826" stroke-width="2" stroke-linejoin="round"/>`;
-  return `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" class="fig">${SVGDEFS}${s}</svg>`;
+/* van Genuchten--Mualem conductivity, so the curves in the figure are the
+   closed-form relationship evaluated, not a drawn impression of it. */
+function vgK(psi, a, n, Ks){
+  const m = 1 - 1/n;
+  const Se = Math.pow(1 + Math.pow(a*psi, n), -m);
+  const inner = 1 - Math.pow(1 - Math.pow(Se, 1/m), m);
+  return Ks * Math.sqrt(Se) * inner * inner;
 }
 
-function matrixFig(){
-  const cells=[['circle','Dots'],['circle','Hatch'],['circle','Lines'],
-               ['square','Hatch'],['square','Lines'],['square','Dots'],
-               ['tri','Lines'],['tri','Dots'],null];
-  const S=62,g=10,pad=12,W=3*S+2*g+2*pad,H=W;
-  let inner='';
-  cells.forEach((c,i)=>{
-    const r=Math.floor(i/3), col=i%3, x=pad+col*(S+g), y=pad+r*(S+g);
-    if(c){
-      inner+=`<g transform="translate(${x},${y})">${tile(c[0],c[1],S).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</g>`;
-    }else{
-      inner+=`<rect x="${x}" y="${y}" width="${S}" height="${S}" rx="5" fill="#f1f3f8" stroke="#b7bfd0" stroke-width="2" stroke-dasharray="6 4"/>
-              <text x="${x+S/2}" y="${y+S/2+9}" font-size="26" fill="#8a93a8" text-anchor="middle" font-weight="700">?</text>`;
+function kPsiFig(){
+  const W=470,H=288,x0=56,x1=452,yt=18,yb=240;
+  const pLo=0, pHi=Math.log10(200);              // suction, 1 to 200 cm
+  const kLo=-6, kHi=2;                            // conductivity, 1e-6 to 100 cm/h
+  const sx = v => x0 + (Math.log10(v)-pLo)/(pHi-pLo)*(x1-x0);
+  const sy = v => yb - (Math.log10(v)-kLo)/(kHi-kLo)*(yb-yt);
+  let g='';
+  for(let e=0;e<=2;e++){
+    for(let m2=1;m2<10;m2++){
+      const v=m2*Math.pow(10,e); if(v>200) continue;
+      const X=sx(v), major=(m2===1);
+      g+=`<line x1="${X}" y1="${yt}" x2="${X}" y2="${yb}" stroke="${major?'#dfe4ee':'#f1f3f8'}"/>`;
+      if(major) g+=`<text x="${X}" y="${yb+15}" font-size="9" fill="#8a93a8" text-anchor="middle">${v}</text>`;
     }
-  });
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="fig" role="img" aria-label="Three by three matrix of shapes with fill patterns, bottom right cell missing">
-    ${SVGDEFS}<rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#fbfcfe" stroke="#e2e6ee"/>${inner}</svg>`;
+  }
+  for(let e=kLo;e<=kHi;e++){
+    const Y=sy(Math.pow(10,e));
+    g+=`<line x1="${x0}" y1="${Y}" x2="${x1}" y2="${Y}" stroke="#eef1f6"/>`;
+    g+=`<text x="${x0-7}" y="${Y+3}" font-size="9" fill="#8a93a8" text-anchor="end">10${sup(e)}</text>`;
+  }
+  const soils=[
+    {n:'Silt loam',   c:'#2f5fd0', a:0.020, N:1.41, Ks:0.45,  at:120, dy:-9},
+    {n:'Coarse sand', c:'#a1631c', a:0.145, N:2.68, Ks:29.7,  at:3.2, dy:14}
+  ];
+  for(const so of soils){
+    const pts=[];
+    for(let t=0;t<=240;t++){
+      const psi = Math.pow(10, pLo + (pHi-pLo)*t/240);
+      const K = vgK(psi, so.a, so.N, so.Ks);
+      if(K < Math.pow(10,kLo)) break;             // stop at the floor of the axis
+      pts.push(sx(psi).toFixed(1)+','+sy(K).toFixed(1));
+    }
+    g+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${so.c}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    const Ka=vgK(so.at, so.a, so.N, so.Ks);
+    g+=`<text x="${sx(so.at)}" y="${sy(Ka)+so.dy}" font-size="12" font-weight="700" fill="${so.c}"
+          text-anchor="middle" paint-order="stroke" stroke="#fbfcfe" stroke-width="4" stroke-linejoin="round">${so.n}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="fig" role="img"
+      aria-label="Unsaturated hydraulic conductivity against suction for a silt loam and a coarse sand, on logarithmic axes">
+    <rect x="0" y="0" width="${W}" height="${H}" rx="10" fill="#fbfcfe" stroke="#e2e6ee"/>
+    ${g}
+    <rect x="${x0}" y="${yt}" width="${x1-x0}" height="${yb-yt}" fill="none" stroke="#56607a" stroke-width="1.2"/>
+    <text x="${(x0+x1)/2}" y="${H-7}" font-size="10" fill="#56607a" text-anchor="middle">Suction |&#968;| (cm)</text>
+    <text x="14" y="${(yt+yb)/2}" font-size="10" fill="#56607a" text-anchor="middle" transform="rotate(-90 14 ${(yt+yb)/2})">Hydraulic conductivity K (cm/h)</text>
+  </svg>`;
+}
+function sup(e){
+  const map={'-':'\u207b','0':'\u2070','1':'\u00b9','2':'\u00b2','3':'\u00b3','4':'\u2074','5':'\u2075','6':'\u2076'};
+  return String(e).split('').map(ch=>map[ch]||ch).join('');
 }
 
 /* =====================================================================
@@ -509,7 +528,7 @@ const DOMAINS = {
   STR:{name:'Shear Strength & Critical State', blurb:'Mohr\u2013Coulomb, the Mohr circle at failure, SHANSEP, and the state parameter that decides whether a soil softens.'},
   CON:{name:'Consolidation & Settlement', blurb:'Primary settlement over-consolidated and normally consolidated, the time factor, drainage path, and creep.'},
   SIT:{name:'Site Characterisation', blurb:'CPT friction ratio and cone factors, SPT energy correction, and what the soil behaviour type index is screening for.'},
-  PAT:{name:'Pattern & Spatial Reasoning', blurb:'Read a figure and continue it: Mohr circle series, gradation shapes, stress paths, and an abstract matrix.'},
+  PAT:{name:'Pattern & Spatial Reasoning', blurb:'Read a figure and reason from it: a Mohr circle series, gradation shapes, effective stress paths, and where two conductivity curves cross.'},
   JUD:{name:'Judgement & Estimation', blurb:'Orders of magnitude, unit sanity, internal consistency, and the number in a report that should stop you.'}
 };
 
@@ -625,12 +644,11 @@ const ITEMS = [
  o:[['Path C',1],['Path A',0],['Path B',0],['Path D',0]],
  e:'Undrained means no volume change, so a soil that wants to contract generates positive pore pressure instead, and p′ <em>falls</em>: the path bends to the <b>left</b>, as C does, until it reaches the critical state line at a low mean stress. A is the 3:1 path of a drained test. B holds p′ constant — a total stress path, or an undrained test generating no excess pressure at all. D swings right, which is the dilative response of a dense sand.'},
 {d:'PAT', w:3,
- q:'One cell of the matrix is missing. Which tile belongs in it?',
- fig:()=>matrixFig(),
- cap:'Shape and fill both follow a rule.',
- visual:true,
- o:[[tile('tri','Hatch',84),1],[tile('tri','Dots',84),0],[tile('tri','Lines',84),0],[tile('square','Hatch',84),0],[tile('circle','Hatch',84),0]],
- e:'The shape is set by the row — circle, square, triangle — so the missing tile is a <b>triangle</b>. The fill does not repeat down a column; it shifts one place along each row (dots, hatch, lines → hatch, lines, dots → lines, dots, <b>hatch</b>), so every fill appears exactly once in each row and each column. The answer is a hatched triangle. Checking the columns as well as the rows is what separates this from a guess.'},
+ q:'A layer of the coarse sand below is placed beneath the silt loam as a capillary barrier. From these conductivity curves, the barrier only does its job while the suction at the contact stays above roughly what value?',
+ fig:()=>kPsiFig(),
+ cap:'Unsaturated hydraulic conductivity against suction, both axes logarithmic.',
+ o:[['15 cm',1],['5 cm',0],['50 cm',0],['150 cm',0]],
+ e:'The two curves cross at about <b>15 cm</b> of suction, where both soils conduct roughly 0.08 cm/h. <em>Below</em> that the coarse sand is the more conductive of the two, so water crosses the contact as fast as it arrives and the barrier does nothing. <em>Above</em> it the large pores have drained, the coarse layer conducts less than the silt loam above it, and water is held in the fine soil instead of passing through. Note what the figure does to intuition: saturated, the sand conducts about 66 times better than the silt loam (29.7 against 0.45 cm/h) — and by 30 cm of suction it conducts about 26 times <em>worse</em> (0.0012 against 0.033 cm/h). A coarse layer specified on saturated conductivity alone has been specified on the wrong number.'},
 
 /* ---------------- Judgement & estimation ---------------- */
 {d:'JUD', w:2,
