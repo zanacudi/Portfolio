@@ -1,0 +1,383 @@
+/*
+ * GQ TEST — SCORE COLLECTION & NORMING BACKEND (GOOGLE APPS SCRIPT)
+ * =================================================================
+ * This file is NOT served by GitHub Pages — it is reference/backup source for
+ * code that lives on Google's infrastructure (one private Google Sheet plus an
+ * Apps Script Web App). Same pattern as the comments backend, separate sheet
+ * and separate deployment so the two never interfere.
+ *
+ * WHAT IT DOES
+ *   1. Receives one row per completed GQ attempt that the taker chose to send.
+ *   2. Computes norms from those rows on demand: a raw-score to percentile
+ *      table, a normalised scale score, item difficulty and discrimination,
+ *      and KR-20 reliability.
+ *   3. Prints a block of JavaScript you paste into gq-test.html so the page
+ *      can show a real sample percentile beside the designed score. The page
+ *      itself never queries this sheet — it carries a static snapshot, so it
+ *      stays a single file with no runtime dependency.
+ *
+ * WHAT IS STORED — and what is not
+ *   Stored: a random attempt id, UTC timestamp, 28 right/wrong bits, weighted
+ *   total, items correct, scale score, seconds taken, whether the run was
+ *   timed, whether it was the taker's first attempt, and the two optional
+ *   self-reported classifiers (experience band, role).
+ *   NOT stored: name, email, IP (Apps Script does not expose it), any free
+ *   text, any per-item timing, or anything that could identify a person.
+ *
+ * SETUP — about ten minutes, once
+ *
+ *   1. Create a new Google Sheet, "GQ Test — Attempts". Keep it private; it is
+ *      never shared with anyone. Rename the first tab to exactly: Attempts
+ *      Leave row 1 empty — the script writes the header the first time a row
+ *      arrives, so the column order can never drift out of step with the code.
+ *
+ *   2. Extensions -> Apps Script. Delete the placeholder, paste this whole
+ *      file in, and Save.
+ *
+ *   3. Deploy -> New deployment -> type "Web app".
+ *        Execute as:      Me
+ *        Who has access:  Anyone
+ *      Deploy, authorise when prompted (first time only), and copy the Web App
+ *      URL it gives you. It ends in /exec.
+ *
+ *   4. Paste that URL into the GQ_ENDPOINT constant near the top of the
+ *      <script> block in gq-test.html, replacing the empty string. With it
+ *      empty the page simply does not offer to send anything, so the site is
+ *      safe to publish before this step and the button appears only once you
+ *      are ready.
+ *
+ *   5. Reload the sheet once so the "GQ" menu appears in its menu bar.
+ *
+ * USING IT
+ *   GQ -> Build norms block  — computes everything and shows a dialog with the
+ *   JavaScript to paste over the NORMS constant in gq-test.html. Run it
+ *   whenever you want to refresh; republish the page afterwards.
+ *
+ *   GQ -> Item report        — difficulty and discrimination per item, with a
+ *   verdict on each. This is the one that tells you which questions to rewrite.
+ *
+ *   IMPORTANT: menu actions always run the latest saved code with no redeploy.
+ *   doPost runs through the deployed Web App, so changes to it only take
+ *   effect after Deploy -> Manage deployments -> pencil -> New version.
+ *
+ * A NOTE ON WHAT THE NORMS MEAN
+ *   The sample is self-selected: people who saw a link and chose both to take
+ *   the test and to submit. That is not a random sample of the profession and
+ *   no amount of arithmetic makes it one. The generated block carries the N
+ *   and the date so the page can say exactly what the percentile is relative
+ *   to. Do not describe it as a rank against practising engineers.
+ */
+
+var SHEET_NAME   = 'Attempts';
+var N_ITEMS      = 28;
+var MAX_WEIGHT   = 59;   // must match TOTAL_W in gq-test.html
+var MIN_N_NORMS  = 100;  // below this the page keeps the designed scale only
+
+var EXPERIENCE = ['', '0-2', '3-5', '6-10', '10+'];
+var ROLES      = ['', 'student', 'eit', 'engineer', 'academic', 'other'];
+
+var HEADER = ['Timestamp (UTC)', 'Attempt ID', 'Weighted', 'Correct', 'Scale score',
+              'Seconds', 'Timed', 'First attempt', 'Experience', 'Role', 'Items (28 bits)'];
+
+/* ===================================================================
+   Receiving an attempt
+   =================================================================== */
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  var haveLock = false;
+  try {
+    var d = JSON.parse(e.postData.contents);
+
+    // Honeypot: a bot fills everything, including a field no human sees.
+    if (d.hp) return jsonOut({ ok: true, code: 'ok' });
+
+    // Server-side validation. Anything that fails is simply refused rather
+    // than coerced, so a malformed row can never quietly skew a norm.
+    var bits = (d.bits || '').toString();
+    if (!/^[01]{28}$/.test(bits)) return jsonOut({ ok: false, code: 'bad_bits' });
+
+    var weighted = num(d.weighted, 0, MAX_WEIGHT);
+    var correct  = num(d.correct, 0, N_ITEMS);
+    var scale    = num(d.scale, 40, 160);
+    var seconds  = num(d.seconds, 0, 86400);
+    if (weighted === null || correct === null || scale === null || seconds === null) {
+      return jsonOut({ ok: false, code: 'bad_number' });
+    }
+
+    var exp  = pick(d.exp, EXPERIENCE);
+    var role = pick(d.role, ROLES);
+    var id   = (d.id || '').toString().replace(/[^A-Za-z0-9-]/g, '').slice(0, 40);
+    if (!id) return jsonOut({ ok: false, code: 'bad_id' });
+
+    lock.waitLock(20000); haveLock = true;
+    var sh = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
+    if (!sh) return jsonOut({ ok: false, code: 'no_sheet' });
+    if (sh.getLastRow() === 0) sh.appendRow(HEADER);
+
+    // One row per attempt id. A double-tap on the button, or a reload that
+    // re-fires the send, must not count twice.
+    if (sh.getLastRow() > 1) {
+      var ids = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues();
+      for (var i = 0; i < ids.length; i++) {
+        if (String(ids[i][0]) === id) return jsonOut({ ok: true, code: 'duplicate' });
+      }
+    }
+
+    sh.appendRow([new Date(), id, weighted, correct, scale, seconds,
+                  d.timed ? 'yes' : 'no', d.first ? 'yes' : 'no',
+                  exp, role, "'" + bits]);   // leading quote keeps 0s as text
+
+    return jsonOut({ ok: true, code: 'ok' });
+  } catch (err) {
+    return jsonOut({ ok: false, code: 'error', error: String(err) });
+  } finally {
+    if (haveLock) lock.releaseLock();
+  }
+}
+
+function doGet() {
+  return jsonOut({ ok: true, code: 'alive' });
+}
+
+function num(v, lo, hi) {
+  var n = Number(v);
+  if (!isFinite(n) || n < lo || n > hi) return null;
+  return n;
+}
+function pick(v, allowed) {
+  var s = (v === undefined || v === null) ? '' : String(v).trim().toLowerCase();
+  return allowed.indexOf(s) === -1 ? '' : s;
+}
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ===================================================================
+   Menu
+   =================================================================== */
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('GQ')
+    .addItem('Build norms block', 'buildNormsBlock')
+    .addItem('Item report', 'itemReport')
+    .addToUi();
+}
+
+/* Rows used for norming: completed, timed, first attempts only.
+   Practice runs are untimed and repeat attempts carry a practice effect; both
+   would flatter the norm and neither describes the test as people take it. */
+function normingRows() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEET_NAME);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, HEADER.length).getValues();
+  var out = [];
+  for (var i = 0; i < v.length; i++) {
+    var r = v[i];
+    if (String(r[6]).toLowerCase() !== 'yes') continue;   // timed
+    if (String(r[7]).toLowerCase() !== 'yes') continue;   // first attempt
+    var bits = String(r[10]).replace(/^'/, '');
+    if (!/^[01]{28}$/.test(bits)) continue;
+    out.push({ weighted: Number(r[2]), correct: Number(r[3]), seconds: Number(r[5]),
+               exp: String(r[8]), role: String(r[9]), bits: bits });
+  }
+  return out;
+}
+
+/* ===================================================================
+   Norms
+   ===================================================================
+   Percentile ranks come from the empirical distribution rather than from an
+   assumed normal curve, because a knowledge test taken by a self-selected
+   professional audience is reliably left-skewed and a parametric z would
+   misplace most of the sample. The mid-point convention (half of the ties
+   counted below) is the standard one and keeps the median at 50.
+   The scale score is then the normalised standard score: percentile pushed
+   back through the inverse normal, times 15, plus 100. That is how a real
+   test earns a mean of 100 and an SD of 15 from a skewed raw distribution.
+*/
+function buildNormsBlock() {
+  var rows = normingRows();
+  var ui = SpreadsheetApp.getUi();
+  if (rows.length < MIN_N_NORMS) {
+    ui.alert('Not enough data yet',
+      rows.length + ' usable attempt(s) — completed, timed, first attempts only.\n\n' +
+      'Norms are not worth publishing below ' + MIN_N_NORMS + '. Leave the page on the ' +
+      'designed scale until then.', ui.ButtonSet.OK);
+    return;
+  }
+
+  var scores = rows.map(function (r) { return r.weighted; }).sort(function (a, b) { return a - b; });
+  var n = scores.length;
+
+  // percentile rank for every attainable weighted score, 0..MAX_WEIGHT
+  var table = [];
+  for (var x = 0; x <= MAX_WEIGHT; x++) {
+    var below = 0, equal = 0;
+    for (var i = 0; i < n; i++) {
+      if (scores[i] < x) below++; else if (scores[i] === x) equal++;
+    }
+    var pr = (below + 0.5 * equal) / n;
+    pr = Math.min(0.995, Math.max(0.005, pr));           // keep the tails finite
+    table.push(Math.round((100 + 15 * probit(pr)) * 10) / 10);
+  }
+
+  var mean = scores.reduce(function (a, b) { return a + b; }, 0) / n;
+  var sd = Math.sqrt(scores.reduce(function (a, b) { return a + (b - mean) * (b - mean); }, 0) / (n - 1));
+  var med = scores[Math.floor(n / 2)];
+  var secs = rows.map(function (r) { return r.seconds; }).sort(function (a, b) { return a - b; });
+
+  var block =
+    '/* Sample norms, generated ' + Utilities.formatDate(new Date(), 'UTC', 'd MMMM yyyy') +
+    ' from ' + n + ' completed, timed, first attempts.\n' +
+    '   Self-selected respondents, not a random sample of the profession.\n' +
+    '   Raw mean ' + mean.toFixed(1) + ' / ' + MAX_WEIGHT + ', SD ' + sd.toFixed(1) +
+    ', median ' + med + ', KR-20 ' + kr20(rows).toFixed(2) + '.\n' +
+    '   Index is the weighted score, 0 to ' + MAX_WEIGHT + '; the value is the normalised scale score. */\n' +
+    'const NORMS = {\n' +
+    '  n: ' + n + ',\n' +
+    '  asOf: "' + Utilities.formatDate(new Date(), 'UTC', 'd MMMM yyyy') + '",\n' +
+    '  kr20: ' + kr20(rows).toFixed(2) + ',\n' +
+    '  medianSeconds: ' + (secs[Math.floor(secs.length / 2)] || 0) + ',\n' +
+    '  scale: [' + table.join(', ') + ']\n' +
+    '};';
+
+  showText('Paste this over the NORMS constant in gq-test.html', block);
+}
+
+/* Acklam's rational approximation to the inverse normal CDF; ~1e-9 absolute,
+   which is four orders of magnitude finer than anything a percentile needs. */
+function probit(p) {
+  var a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02,
+            1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  var b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02,
+            6.680131188771972e+01, -1.328068155288572e+01];
+  var c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00,
+           -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  var d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00,
+           3.754408661907416e+00];
+  var pl = 0.02425, q, r;
+  if (p < pl) {
+    q = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
+           ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+  if (p > 1 - pl) {
+    q = Math.sqrt(-2 * Math.log(1 - p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
+            ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+  q = p - 0.5; r = q * q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q /
+         (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+
+/* ===================================================================
+   Item analysis
+   ===================================================================
+   p is the proportion who got the item right: its difficulty. An item at
+   1.00 or 0.00 separates nobody and is dead weight whatever it teaches.
+   r_pb is the point-biserial between the item and the total score with that
+   item removed — corrected, because leaving it in correlates the item with
+   itself and inflates every value. Below about 0.15 the item is not measuring
+   what the rest of the test measures; negative usually means it is ambiguous
+   or mis-keyed, and that is a finding worth acting on rather than ignoring.
+*/
+function itemReport() {
+  var rows = normingRows();
+  if (rows.length < 20) {
+    SpreadsheetApp.getUi().alert('Only ' + rows.length + ' usable attempts. ' +
+      'Item statistics are noise below about 20 and shaky below 100.');
+    return;
+  }
+  var n = rows.length;
+  var totals = rows.map(function (r) { return r.weighted; });
+
+  var out = 'Item statistics — ' + n + ' completed, timed, first attempts\n' +
+            'KR-20 for the whole form: ' + kr20(rows).toFixed(2) +
+            '  (want 0.80 or better before comparing individuals)\n\n' +
+            'Item   p      r_pb    verdict\n' +
+            '--------------------------------------------------------\n';
+
+  for (var k = 0; k < N_ITEMS; k++) {
+    var x = rows.map(function (r) { return Number(r.bits.charAt(k)); });
+    var p = x.reduce(function (a, b) { return a + b; }, 0) / n;
+    // Corrected: the item against the REST of the score. Leaving the item in
+    // its own total correlates it partly with itself and inflates every value.
+    var rest = totals.map(function (t, i) { return t - itemWeight(k) * x[i]; });
+    var r = corr(x, rest);
+    var verdict = '';
+    if (p >= 0.97) verdict = 'too easy — separates nobody';
+    else if (p <= 0.10) verdict = 'too hard, or mis-keyed — check it';
+    else if (!isFinite(r)) verdict = 'no variance';
+    else if (r < 0) verdict = 'NEGATIVE — rewrite or re-key';
+    else if (r < 0.15) verdict = 'weak — measuring something else';
+    else if (r >= 0.30) verdict = 'good';
+    else verdict = 'acceptable';
+    out += pad(String(k + 1), 6) + pad(p.toFixed(2), 7) +
+           pad(isFinite(r) ? r.toFixed(2) : '—', 8) + verdict + '\n';
+  }
+  out += '\nSubgroups (completed, timed, first attempts):\n' + subgroupLines(rows);
+  showText('Item report', out);
+}
+
+function itemWeight(k) {
+  // weights of the 28 items in order, mirroring gq-test.html
+  var W = [1,1,2,2, 1,2,2,3, 1,2,3,3, 2,2,3,2, 1,2,2,3, 2,2,3,3, 2,2,2,3];
+  return W[k];
+}
+
+function kr20(rows) {
+  var n = rows.length, k = N_ITEMS;
+  var sumPQ = 0;
+  for (var i = 0; i < k; i++) {
+    var p = 0;
+    for (var j = 0; j < n; j++) p += Number(rows[j].bits.charAt(i));
+    p /= n; sumPQ += p * (1 - p);
+  }
+  var tot = rows.map(function (r) { return r.correct; });
+  var m = tot.reduce(function (a, b) { return a + b; }, 0) / n;
+  var v = tot.reduce(function (a, b) { return a + (b - m) * (b - m); }, 0) / (n - 1);
+  if (v === 0) return 0;
+  return (k / (k - 1)) * (1 - sumPQ / v);
+}
+
+function corr(a, b) {
+  var n = a.length, ma = 0, mb = 0;
+  for (var i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+  ma /= n; mb /= n;
+  var sab = 0, sa = 0, sb = 0;
+  for (i = 0; i < n; i++) {
+    var da = a[i] - ma, db = b[i] - mb;
+    sab += da * db; sa += da * da; sb += db * db;
+  }
+  if (sa === 0 || sb === 0) return NaN;
+  return sab / Math.sqrt(sa * sb);
+}
+
+function subgroupLines(rows) {
+  var groups = {};
+  rows.forEach(function (r) {
+    var key = (r.exp || 'unstated') + ' / ' + (r.role || 'unstated');
+    (groups[key] = groups[key] || []).push(r.weighted);
+  });
+  var lines = '';
+  Object.keys(groups).sort().forEach(function (k) {
+    var v = groups[k], m = v.reduce(function (a, b) { return a + b; }, 0) / v.length;
+    lines += '  ' + pad(k, 26) + 'n = ' + pad(String(v.length), 6) +
+             'mean ' + m.toFixed(1) + ' / ' + MAX_WEIGHT +
+             (v.length < 30 ? '   (too few to report)' : '') + '\n';
+  });
+  return lines;
+}
+
+function pad(s, w) { while (s.length < w) s += ' '; return s; }
+
+function showText(title, text) {
+  var html = HtmlService.createHtmlOutput(
+    '<textarea style="width:99%;height:420px;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace" ' +
+    'readonly onclick="this.select()">' +
+    text.replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+    '</textarea><p style="font:13px system-ui;color:#555">Click the box to select all, then copy.</p>')
+    .setWidth(820).setHeight(520);
+  SpreadsheetApp.getUi().showModalDialog(html, title);
+}

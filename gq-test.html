@@ -178,6 +178,17 @@ a{color:var(--accent)}
 .callout h3{margin:0 0 6px; font-size:1rem; color:#4a380f}
 .callout p{margin:0 0 8px} .callout p:last-child{margin:0}
 
+.score-basis{font-size:.8rem; color:#8c97b0; margin:14px 0 0; line-height:1.5}
+.contrib-fields{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:14px}
+.ff{display:flex; flex-direction:column; gap:5px; font-size:.86rem; font-weight:600; color:var(--ink)}
+.ff span{font-weight:400; color:var(--ink-faint); font-size:.74rem}
+.ff select{font:inherit; font-size:.9rem; font-weight:400; padding:9px 11px; border-radius:8px;
+  border:1px solid var(--line); background:#fff; color:var(--ink); min-width:200px}
+.what-sent{font-size:.86rem; color:var(--ink-soft); border:1px solid var(--line-soft);
+  border-radius:9px; background:var(--paper); padding:10px 14px}
+.what-sent summary{cursor:pointer; font-weight:600; color:var(--ink)}
+.what-sent ul{margin:10px 0 8px; padding-left:20px} .what-sent li{margin-bottom:3px}
+.what-sent p{margin:0}
 .share-box{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:14px}
 #shareText{
   flex:1; min-width:260px; font:inherit; font-size:.88rem; padding:11px 13px; border-radius:9px;
@@ -254,9 +265,12 @@ footer.site-foot a{color:var(--ink-soft)}
             yourself against yourself over time. It is not a rank against the profession. Treat the domain profile as
             the useful part, and the headline number as the part that makes it a game.</p>
         </div>
-        <p class="note" style="margin:16px 0 0"><strong>Privacy.</strong> There is no account, no server and no
-          analytics on your answers. Everything is computed in the page you are reading; your progress is kept in
-          your own browser's storage so a stray reload cannot wipe it, and it is cleared the moment you submit.</p>
+        <p class="note" style="margin:16px 0 0"><strong>Privacy.</strong> There is no account and no sign-up. The
+          test is scored in the page you are reading; your progress is kept in your own browser's storage so a stray
+          reload cannot wipe an attempt, and it is cleared the moment you submit. Nothing is sent anywhere unless you
+          press the button on the results screen that offers to contribute an anonymous result towards the norms
+          &mdash; and that button lists exactly what it would send before it sends it. No name, no email, no free
+          text.</p>
       </div>
     </div>
   </section>
@@ -304,9 +318,56 @@ footer.site-foot a{color:var(--ink-soft)}
         <div class="score-strip">
           <div><b id="stRaw">&mdash;</b><span>Weighted points</span></div>
           <div><b id="stCorrect">&mdash;</b><span>Items correct</span></div>
-          <div><b id="stPct">&mdash;</b><span>Implied percentile</span></div>
+          <div><b id="stPct">&mdash;</b><span id="stPctLabel">Implied percentile</span></div>
           <div><b id="stTime">&mdash;</b><span>Time taken</span></div>
         </div>
+        <p class="score-basis" id="scoreBasis"></p>
+      </div>
+
+      <div class="card contrib" id="contribCard" style="margin-top:22px; display:none">
+        <h2 style="font-size:1.25rem; margin:0 0 4px">Help build the norms</h2>
+        <p class="note" style="margin:0 0 14px">The scale on this page is designed rather than
+          measured, and the only way that changes is if enough people send a result in. This is
+          entirely optional and the test works the same either way.</p>
+        <div class="contrib-fields">
+          <label class="ff">Years in geotechnics <span>optional</span>
+            <select id="cExp">
+              <option value="">Prefer not to say</option>
+              <option value="0-2">0&ndash;2</option>
+              <option value="3-5">3&ndash;5</option>
+              <option value="6-10">6&ndash;10</option>
+              <option value="10+">More than 10</option>
+            </select>
+          </label>
+          <label class="ff">Role <span>optional</span>
+            <select id="cRole">
+              <option value="">Prefer not to say</option>
+              <option value="student">Student</option>
+              <option value="eit">EIT / graduate engineer</option>
+              <option value="engineer">Practising engineer</option>
+              <option value="academic">Academic / researcher</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+        </div>
+        <details class="what-sent">
+          <summary>Exactly what gets sent</summary>
+          <ul>
+            <li>Which of the 28 items you got right, as 28 ones and zeros</li>
+            <li>Your weighted total, items correct and scale score</li>
+            <li>Seconds taken, whether the run was timed, whether it was your first attempt</li>
+            <li>The two answers above, if you gave them</li>
+            <li>A random id for this attempt, so a double-click cannot count twice</li>
+          </ul>
+          <p>No name, no email, no free text, nothing that identifies you. It lands in a private
+            Google Sheet. Nothing is sent unless you press the button.</p>
+        </details>
+        <div class="cta-row" style="margin-top:14px">
+          <button class="btn small" id="contribBtn">Send my result anonymously</button>
+          <span class="note" id="contribStatus" style="margin:0"></span>
+        </div>
+        <input type="text" id="cHp" tabindex="-1" autocomplete="off"
+               style="position:absolute;left:-9999px" aria-hidden="true">
       </div>
 
       <div class="card" style="margin-top:22px">
@@ -356,6 +417,25 @@ footer.site-foot a{color:var(--ink-soft)}
 </footer>
 
 <script>
+/* =====================================================================
+   Collection and norms.
+
+   GQ_ENDPOINT is the Apps Script Web App that receives an attempt. While it
+   is the empty string the page offers to send nothing at all and says so —
+   so the site is safe to publish before the backend exists.
+
+   NORMS is a static snapshot generated by that backend (GQ -> Build norms
+   block in the sheet) and pasted here. The page never queries anything at
+   run time; it carries the table. Until the snapshot exists, or while it
+   rests on fewer than MIN_NORM_N attempts, the score shown is the designed
+   one and the page says that in those words.
+
+   Setup: google-apps-script-gq-norms-backend.txt
+   ===================================================================== */
+const GQ_ENDPOINT = "";
+const MIN_NORM_N = 100;
+const NORMS = null;
+
 /* =====================================================================
    Figures. Each returns an SVG string. Drawn from data so the geometry
    is the geometry, not a sketch of it.
@@ -853,8 +933,17 @@ function finish(timeOut){
   });
 
   const frac = earned/TOTAL_W;
-  let gq = Math.round(100 + 15*(frac-0.60)/0.18);
-  gq = Math.max(55, Math.min(145, gq));
+  const designed = Math.max(55, Math.min(145, Math.round(100 + 15*(frac-0.60)/0.18)));
+
+  /* Once a real sample exists the headline becomes the normalised standard
+     score built from it, and the designed number steps aside. Until then the
+     designed number is the only honest thing to show. */
+  const haveNorms = !!(NORMS && NORMS.n >= MIN_NORM_N
+                       && Array.isArray(NORMS.scale) && NORMS.scale.length === TOTAL_W + 1
+                       && Number.isFinite(NORMS.scale[earned]));
+  const gq = haveNorms
+    ? Math.max(55, Math.min(145, Math.round(NORMS.scale[earned])))
+    : designed;
   /* A whole number, held off the extremes: the scale is not normed, and a
      percentile quoted to a tenth would claim a precision it has not earned. */
   const pct = Math.min(99, Math.max(1, Math.round(normCdf((gq-100)/15)*100)));
@@ -866,6 +955,14 @@ function finish(timeOut){
   document.getElementById('stRaw').textContent = earned+' / '+TOTAL_W;
   document.getElementById('stCorrect').textContent = correct+' / '+ITEMS.length;
   document.getElementById('stPct').textContent = ordinal(pct);
+  document.getElementById('stPctLabel').textContent = haveNorms ? 'Sample percentile' : 'Implied percentile';
+  document.getElementById('scoreBasis').innerHTML = haveNorms
+    ? `Normed on ${NORMS.n} completed first attempts, as of ${NORMS.asOf} — people who chose to take this
+       test and to send a result, which is not a random sample of the profession. Internal consistency
+       (KR&#8209;20) ${NORMS.kr20}. On the designed scale this score would read ${designed}.`
+    : `Designed scale, not a normed one: no standardisation sample stands behind it, so the percentile is
+       what a normal curve implies from your score on these ${ITEMS.length} items rather than a rank
+       against anyone.`;
   const secs = timed ? (LIMIT_S - remaining) : Math.round((Date.now()-started)/1000);
   document.getElementById('stTime').textContent =
     Math.floor(secs/60)+'m '+String(secs%60).padStart(2,'0')+'s' + (timed?'':' (untimed)');
@@ -929,11 +1026,77 @@ ${location.href.split('#')[0]}`;
     </details>`;
   }).join('');
 
+  /* The payload is assembled here and sent nowhere until, and unless, the
+     button below the results is pressed. */
+  const first = isFirstAttempt();
+  lastAttempt = {
+    id: attemptId(),
+    bits: ITEMS.map((it,i)=>{
+      const disp = answers[i];
+      return (disp!==null && it.o[order[i][disp]][1]===1) ? '1' : '0';
+    }).join(''),
+    weighted: earned, correct: correct, scale: gq,
+    seconds: secs, timed: timed, first: first
+  };
+  markTaken();
+  const cc = document.getElementById('contribCard');
+  if(cc) cc.style.display = GQ_ENDPOINT ? 'block' : 'none';
+
   document.getElementById('testScreen').style.display='none';
   document.getElementById('resultScreen').style.display='block';
   window.scrollTo(0,0);
   if(timeOut) setTimeout(()=>alert('Time is up — the test was scored where you left it.'), 150);
 }
+
+/* ---------------------------------------------------------------
+   Optional, opt-in submission. Nothing here runs unless the button
+   is pressed, and the card is hidden unless GQ_ENDPOINT is set.
+   --------------------------------------------------------------- */
+const FIRST_KEY = 'gq-taken-v1';
+let lastAttempt = null;
+
+function attemptId(){
+  try{ if(crypto && crypto.randomUUID) return crypto.randomUUID(); }catch(e){}
+  return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+function isFirstAttempt(){
+  try{ return !localStorage.getItem(FIRST_KEY); }catch(e){ return true; }
+}
+function markTaken(){
+  try{ localStorage.setItem(FIRST_KEY, '1'); }catch(e){}
+}
+
+async function sendAttempt(){
+  if(!GQ_ENDPOINT || !lastAttempt) return;
+  const btn = document.getElementById('contribBtn');
+  const st  = document.getElementById('contribStatus');
+  btn.disabled = true; st.textContent = 'Sending\u2026';
+  const body = Object.assign({}, lastAttempt, {
+    exp:  document.getElementById('cExp').value,
+    role: document.getElementById('cRole').value,
+    hp:   document.getElementById('cHp').value
+  });
+  try{
+    const r = await fetch(GQ_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids a CORS preflight to Apps Script
+      body: JSON.stringify(body)
+    });
+    const res = await r.json();
+    if(res && res.ok){
+      st.textContent = res.code === 'duplicate' ? 'Already counted \u2014 thank you.' : 'Sent. Thank you.';
+      btn.textContent = 'Sent';
+    }else{
+      st.textContent = 'The server refused it. Nothing was recorded.';
+      btn.disabled = false;
+    }
+  }catch(e){
+    st.textContent = 'Could not reach the server. Nothing was sent.';
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('contribBtn').onclick = sendAttempt;
 
 document.getElementById('copyBtn').onclick = async ()=>{
   const ta = document.getElementById('shareText');
