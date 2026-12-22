@@ -35,7 +35,7 @@
      snapshot exists, or while it rests on fewer than MIN_NORM_N
      attempts, the designed score is shown and the page says so.
      --------------------------------------------------------------- */
-  var GIQ_ENDPOINT = '';
+  var GIQ_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwILmxwEcPWcjOMwI2ALmdgH8JjJFKmaovlXYCefQc_yxCGXj3K6Up--OFFYG2a62e8/exec';
   var MIN_NORM_N = 100;
   var NORMS = null;
 
