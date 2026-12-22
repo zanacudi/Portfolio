@@ -1,0 +1,217 @@
+/* =====================================================================
+   GIQ — item bank
+   ---------------------------------------------------------------------
+   7 domains x 5 items, in rising order of difficulty inside each domain.
+   w = weight: 1 routine, 2 applied, 3 expert.
+   o = options as [text, isCorrect]; the page shuffles them per attempt.
+   e = worked explanation, shown on the results screen.
+   Every numerical answer and distractor has been recomputed; where a
+   distractor is a named mistake, the explanation names it.
+
+   The ORDER of ITEMS matters to the optional norms backend: it records one
+   right/wrong bit per item in this order. Reordering, adding or removing an
+   item means updating google-apps-script-gq-norms-backend.txt to match.
+   ===================================================================== */
+(function (root) {
+  'use strict';
+  var F = root.GIQ.fig;
+
+  var DOMAINS = {
+    CLS: { name: 'Classification & Index', short: 'Classification',
+           blurb: 'Atterberg limits and the A-line, phase relations, relative density and compaction: the arithmetic every report rests on.' },
+    EFF: { name: 'Effective Stress & Seepage', short: 'Effective stress',
+           blurb: 'Terzaghi\u2019s principle under a moving water table, critical gradient, flow nets and uplift beneath an excavation.' },
+    STR: { name: 'Shear Strength & Critical State', short: 'Shear strength',
+           blurb: 'Mohr\u2013Coulomb, the Mohr circle at failure, undrained pore pressure, SHANSEP and the state parameter.' },
+    CON: { name: 'Consolidation & Settlement', short: 'Consolidation',
+           blurb: 'Compression index, primary settlement for normally and over-consolidated clay, drainage path, time and creep.' },
+    SIT: { name: 'Site Characterisation', short: 'Site investigation',
+           blurb: 'CPT friction ratio, pore pressure correction and cone factors, SPT energy, and what the soil behaviour type index screens for.' },
+    PAT: { name: 'Pattern & Spatial Reasoning', short: 'Pattern reading',
+           blurb: 'Read a figure and reason from it: an oedometer curve, a Mohr circle series, gradations, stress paths and crossing conductivity curves.' },
+    JUD: { name: 'Judgement & Estimation', short: 'Judgement',
+           blurb: 'Orders of magnitude, unit sanity, internal consistency, and the number in a report that should stop you.' }
+  };
+
+  var ITEMS = [
+  /* ---------------- Classification & index ---------------- */
+  { id: 'CLS1', d: 'CLS', w: 1,
+    q: 'An inorganic fine-grained soil has a liquid limit of 45 and a plastic limit of 22. How does it classify under the Unified Soil Classification System?',
+    o: [['CL \u2014 lean clay', 1], ['ML \u2014 silt', 0], ['CH \u2014 fat clay', 0], ['MH \u2014 elastic silt', 0]],
+    e: 'PI = 45 \u2212 22 = 23. The A-line sits at PI = 0.73(LL \u2212 20) = 0.73 \u00d7 25 = 18.3, so the point plots above it: a clay. LL &lt; 50 makes it lean, <b>CL</b>. The trap is reading the liquid limit alone; the A-line, not the LL, separates clay from silt.' },
+  { id: 'CLS2', d: 'CLS', w: 1,
+    q: 'A soil has a void ratio of 0.70, a specific gravity of solids of 2.70 and a degree of saturation of 60 %. What is its water content?',
+    o: [['15.6 %', 1], ['25.9 %', 0], ['42.0 %', 0], ['9.3 %', 0]],
+    e: 'From Se = wG<sub>s</sub>, w = Se/G<sub>s</sub> = (0.60 \u00d7 0.70)/2.70 = <b>15.6 %</b>. The 25.9 % option is e/G<sub>s</sub>: it forgets S and treats the soil as saturated.' },
+  { id: 'CLS3', d: 'CLS', w: 2,
+    q: 'A sand has e<sub>max</sub> = 0.85 and e<sub>min</sub> = 0.45, and its in-place void ratio is 0.60. What is its relative density?',
+    o: [['62.5 %', 1], ['37.5 %', 0], ['70.6 %', 0], ['25.0 %', 0]],
+    e: 'D<sub>r</sub> = (e<sub>max</sub> \u2212 e)/(e<sub>max</sub> \u2212 e<sub>min</sub>) = (0.85 \u2212 0.60)/0.40 = <b>62.5 %</b>. The 37.5 % answer measures from e<sub>min</sub> instead, which turns a medium-dense sand into a loose one: a sign error with real consequences in a liquefaction screening.' },
+  { id: 'CLS4', d: 'CLS', w: 2,
+    q: 'An inorganic soil has a liquid limit of 60 and a plasticity index of 22. How does it classify?',
+    o: [['MH \u2014 elastic silt', 1], ['CH \u2014 fat clay', 0], ['CL \u2014 lean clay', 0], ['CL-ML \u2014 silty clay', 0]],
+    e: 'At LL = 60 the A-line sits at PI = 0.73(60 \u2212 20) = 29.2. With PI = 22 the point lies <em>below</em> it, and LL \u2265 50, so it is an elastic silt, <b>MH</b>. A high liquid limit on its own does not make a fat clay.' },
+  { id: 'CLS5', d: 'CLS', w: 3,
+    q: 'A field compaction report gives a dry unit weight of 18.5 kN/m\u00b3 at a water content of 18 %, for a soil with G<sub>s</sub> = 2.65. What do you make of it? Take \u03b3<sub>w</sub> = 9.81 kN/m\u00b3.',
+    o: [['It cannot be right: the point lies above the zero-air-voids curve (S \u2248 118 %)', 1],
+        ['Dense and nearly saturated, with S \u2248 96 %', 0],
+        ['Plausible: wet of optimum and well compacted', 0],
+        ['Plausible, provided the soil is a clean sand', 0]],
+    e: 'e = G<sub>s</sub>\u03b3<sub>w</sub>/\u03b3<sub>d</sub> \u2212 1 = 26.0/18.5 \u2212 1 = 0.405, so S = wG<sub>s</sub>/e = 0.477/0.405 = <b>1.18</b>. No soil is 118 % saturated. Equivalently, the zero-air-voids dry unit weight at w = 18 % is G<sub>s</sub>\u03b3<sub>w</sub>/(1 + wG<sub>s</sub>) = <b>17.6 kN/m\u00b3</b>, and the reported value is above it. Something upstream is wrong: an assumed G<sub>s</sub> that is too low, a moisture reading, or the density test itself. A compaction point is only as good as the phase relations it has to satisfy.' },
+
+  /* ---------------- Effective stress & seepage ---------------- */
+  { id: 'EFF1', d: 'EFF', w: 1,
+    q: 'A uniform sand has a saturated unit weight of 19 kN/m\u00b3 and the water table at the ground surface. What is the vertical effective stress at 5 m depth? Take \u03b3<sub>w</sub> = 9.81 kN/m\u00b3.',
+    o: [['46 kPa', 1], ['95 kPa', 0], ['49 kPa', 0], ['65 kPa', 0]],
+    e: '\u03c3<sub>v</sub> = 5 \u00d7 19 = 95 kPa and u = 5 \u00d7 9.81 = 49.1 kPa, so \u03c3\u2032<sub>v</sub> = <b>45.9 kPa</b>. The buoyant unit weight gives the same in one step: 5 \u00d7 (19 \u2212 9.81).' },
+  { id: 'EFF2', d: 'EFF', w: 2,
+    q: 'In the same deposit the water table is drawn down to 2 m depth. Above it the moist unit weight is 17 kN/m\u00b3; below it the soil stays at 19 kN/m\u00b3. What is the vertical effective stress at 5 m depth now?',
+    o: [['61.6 kPa', 1], ['45.9 kPa', 0], ['91.0 kPa', 0], ['70.3 kPa', 0]],
+    e: '\u03c3<sub>v</sub> = 2 \u00d7 17 + 3 \u00d7 19 = 91 kPa; u = 3 \u00d7 9.81 = 29.4 kPa; \u03c3\u2032<sub>v</sub> = <b>61.6 kPa</b>. Lowering the water table adds about 16 kPa of effective stress at this depth, which is exactly why dewatering settles the ground around an excavation.' },
+  { id: 'EFF3', d: 'EFF', w: 2,
+    q: 'A soil has a saturated unit weight of 20 kN/m\u00b3. What upward hydraulic gradient brings its vertical effective stress to zero?',
+    o: [['1.04', 1], ['0.96', 0], ['2.04', 0], ['0.51', 0]],
+    e: 'i<sub>c</sub> = \u03b3\u2032/\u03b3<sub>w</sub> = (20 \u2212 9.81)/9.81 = <b>1.04</b>. Exceed it and the sand boils. The inverse, 0.96, is the usual slip.' },
+  { id: 'EFF4', d: 'EFF', w: 2,
+    q: 'A flow net beneath a sheet-pile cut-off has 4 flow channels and 12 equipotential drops. The total head loss across the wall is 6 m and k = 2 \u00d7 10\u207b\u2076 m/s. About how much water seeps under each metre of wall per day?',
+    o: [['0.35 m\u00b3', 1], ['3.1 m\u00b3', 0], ['4.1 m\u00b3', 0], ['0.058 m\u00b3', 0]],
+    e: 'q = kH N<sub>f</sub>/N<sub>d</sub> = 2 \u00d7 10\u207b\u2076 \u00d7 6 \u00d7 4/12 = 4.0 \u00d7 10\u207b\u2076 m\u00b3/s per metre, which is <b>0.35 m\u00b3/day</b>. Inverting the shape factor (N<sub>d</sub>/N<sub>f</sub>) gives 3.1; leaving out N<sub>d</sub> gives 4.1; leaving out the head gives 0.058. The flow net only ever supplies the ratio N<sub>f</sub>/N<sub>d</sub>, so the count of squares matters more than how neatly they are drawn.' },
+  { id: 'EFF5', d: 'EFF', w: 3,
+    q: 'An excavation is taken to 4 m depth in a clay of unit weight 18 kN/m\u00b3. A sand aquifer begins 7 m below original ground level, and its piezometric head stands 6 m above the top of the sand. Check the base against uplift.',
+    o: [['FoS \u2248 0.92: the base will heave', 1], ['FoS \u2248 1.09: marginally stable', 0], ['FoS \u2248 1.22: stable', 0], ['FoS \u2248 0.67: the base will heave', 0]],
+    e: 'Below formation level 3 m of clay remains, pressing down on the top of the sand with 3 \u00d7 18 = <b>54 kPa</b>. The uplift pressure is 6 \u00d7 9.81 = <b>58.9 kPa</b>. FoS = 54/58.9 = <b>0.92</b>: the base lifts. 1.09 is the ratio upside down, and 1.22 uses the 4 m of clay that was dug out instead of the 3 m that remains. The clay\u2019s strength does not enter the classical check at all; it is weight against pressure, which is what makes it so unforgiving.' },
+
+  /* ---------------- Shear strength & critical state ---------------- */
+  { id: 'STR1', d: 'STR', w: 1,
+    q: 'A clean sand has c\u2032 = 0 and \u03c6\u2032 = 32\u00b0. What shear strength does Mohr\u2013Coulomb give on a plane carrying an effective normal stress of 100 kPa?',
+    o: [['62.5 kPa', 1], ['53.0 kPa', 0], ['100 kPa', 0], ['46.6 kPa', 0]],
+    e: '\u03c4<sub>f</sub> = \u03c3\u2032<sub>n</sub> tan \u03c6\u2032 = 100 \u00d7 tan 32\u00b0 = <b>62.5 kPa</b>. The 53.0 kPa option uses sin 32\u00b0; the sine belongs in the Mohr-circle form of the criterion, not in this one.' },
+  { id: 'STR2', d: 'STR', w: 2,
+    q: 'A drained triaxial test on a cohesionless soil fails at \u03c3\u2032<sub>3</sub> = 100 kPa and \u03c3\u2032<sub>1</sub> = 300 kPa. What is the effective friction angle?',
+    o: [['30\u00b0', 1], ['60\u00b0', 0], ['26.6\u00b0', 0], ['45\u00b0', 0]],
+    e: 'sin \u03c6\u2032 = (\u03c3\u2032<sub>1</sub> \u2212 \u03c3\u2032<sub>3</sub>)/(\u03c3\u2032<sub>1</sub> + \u03c3\u2032<sub>3</sub>) = 200/400 = 0.50, so \u03c6\u2032 = <b>30\u00b0</b>. Taking the arctangent of 0.5 instead gives 26.6\u00b0. 60\u00b0 is the inclination of the failure plane, 45\u00b0 + \u03c6\u2032/2, which is a different angle on the same circle.' },
+  { id: 'STR3', d: 'STR', w: 2,
+    q: 'A normally consolidated clay (c\u2032 = 0, \u03c6\u2032 = 30\u00b0) is isotropically consolidated to 200 kPa, then sheared undrained in triaxial compression at constant cell pressure. It fails at a deviator stress of 140 kPa. What excess pore pressure has built up at failure?',
+    o: [['130 kPa', 1], ['60 kPa', 0], ['70 kPa', 0], ['140 kPa', 0]],
+    e: 'At failure \u03c3\u2032<sub>1</sub>/\u03c3\u2032<sub>3</sub> = tan\u00b2(45\u00b0 + \u03c6\u2032/2) = 3, so the deviator is 2\u03c3\u2032<sub>3</sub> and \u03c3\u2032<sub>3f</sub> = 70 kPa. The total minor stress is still 200 kPa, so \u0394u = 200 \u2212 70 = <b>130 kPa</b>. 60 kPa subtracts the deviator from the cell pressure; 70 kPa is the effective stress, not the pore pressure. The implied A<sub>f</sub> = 130/140 = 0.93 is just what a normally consolidated clay should show.' },
+  { id: 'STR4', d: 'STR', w: 3,
+    q: 'Using SHANSEP with s<sub>u</sub>/\u03c3\u2032<sub>v</sub> = 0.22 for the normally consolidated state and an exponent m = 0.8, estimate the undrained strength of a clay at \u03c3\u2032<sub>v</sub> = 200 kPa and OCR = 4.',
+    o: [['133 kPa', 1], ['44 kPa', 0], ['176 kPa', 0], ['101 kPa', 0]],
+    e: 's<sub>u</sub> = 0.22 \u00d7 \u03c3\u2032<sub>v</sub> \u00d7 OCR<sup>m</sup> = 0.22 \u00d7 200 \u00d7 4<sup>0.8</sup> = 44 \u00d7 3.03 = <b>133 kPa</b>. Dropping the OCR term leaves 44 kPa; taking the exponent as 1 gives 176 kPa, which overstates the strength of a heavily over-consolidated clay.' },
+  { id: 'STR5', d: 'STR', w: 3,
+    q: 'A tailings sand is measured at a state parameter \u03c8 = +0.05. What should you expect in undrained shear?',
+    o: [['Contractive, strain-softening, and vulnerable to static liquefaction', 1],
+        ['Dilative, strain-hardening, with a rising effective stress path', 0],
+        ['Essentially rigid until it reaches the critical state line', 0],
+        ['Contractive, but strain-hardening because \u03c8 is small', 0]],
+    e: '\u03c8 = e \u2212 e<sub>cs</sub> at the same mean stress. A positive \u03c8 means the soil sits <em>looser</em> than critical, so shearing drives it to contract. Undrained, that contraction becomes pore pressure, effective stress falls, and the response softens after a peak: the static-liquefaction mechanism. The sign of \u03c8, not density alone, tells you which way the soil will go.' },
+
+  /* ---------------- Consolidation & settlement ---------------- */
+  { id: 'CON1', d: 'CON', w: 1,
+    q: 'In an oedometer test on a normally consolidated clay, the void ratio falls from 1.10 to 0.95 as the vertical effective stress doubles from 100 to 200 kPa. What is the compression index C<sub>c</sub>?',
+    o: [['0.50', 1], ['0.15', 0], ['0.22', 0], ['0.0015', 0]],
+    e: 'C<sub>c</sub> = \u0394e/\u0394log\u03c3\u2032 = 0.15/log<sub>10</sub>2 = 0.15/0.301 = <b>0.50</b>. 0.15 is \u0394e alone; 0.22 divides by ln 2; 0.0015 is \u0394e per kPa, which is the coefficient of compressibility a<sub>v</sub> in kPa\u207b\u00b9, a different quantity.' },
+  { id: 'CON2', d: 'CON', w: 2,
+    q: 'A 4 m normally consolidated clay layer has C<sub>c</sub> = 0.30 and e\u2080 = 0.90. The effective stress at mid-depth rises from 100 kPa to 200 kPa. What is the primary consolidation settlement?',
+    o: [['190 mm', 1], ['361 mm', 0], ['438 mm', 0], ['120 mm', 0]],
+    e: 'S<sub>c</sub> = [C<sub>c</sub>/(1 + e\u2080)] H log(\u03c3\u2032<sub>f</sub>/\u03c3\u2032\u2080) = (0.30/1.90) \u00d7 4000 mm \u00d7 log 2 = <b>190 mm</b>. 361 mm drops the (1 + e\u2080) term; 438 mm uses ln instead of log<sub>10</sub>, which inflates the answer by a factor of 2.30.' },
+  { id: 'CON3', d: 'CON', w: 2,
+    q: 'The same 4 m layer drains to sand at both top and bottom, and c<sub>v</sub> = 3 m\u00b2/yr. How long until 90 % of primary consolidation is complete? Take T<sub>v</sub> = 0.848 at U = 90 %.',
+    o: [['1.13 years', 1], ['4.52 years', 0], ['0.28 years', 0], ['2.26 years', 0]],
+    e: 'Drained both ways, the drainage path is H<sub>dr</sub> = 2 m, so t = T<sub>v</sub>H<sub>dr</sub>\u00b2/c<sub>v</sub> = 0.848 \u00d7 4/3 = <b>1.13 yr</b>. Using the full 4 m gives 4.52 yr. Time goes with the <em>square</em> of the drainage path, which is why a single sand lens inside a clay can cut a schedule by a factor of four.' },
+  { id: 'CON4', d: 'CON', w: 2,
+    q: 'The same 4 m layer has a modified secondary compression index C<sub>\u03b1\u03b5</sub> = 0.005, and primary consolidation ends at one year. How much creep settlement builds up between 1 and 10 years?',
+    o: [['20 mm', 1], ['40 mm', 0], ['2 mm', 0], ['200 mm', 0]],
+    e: 'S<sub>s</sub> = C<sub>\u03b1\u03b5</sub> H log(t\u2082/t\u2081) = 0.005 \u00d7 4000 mm \u00d7 log 10 = <b>20 mm</b>. Creep runs with the logarithm of time, so the next decade, 10 to 100 years, adds the same 20 mm again.' },
+  { id: 'CON5', d: 'CON', w: 3,
+    q: 'A 4 m clay with e\u2080 = 0.90, C<sub>c</sub> = 0.30 and C<sub>r</sub> = 0.05 is over-consolidated: \u03c3\u2032\u2080 = 100 kPa and \u03c3\u2032<sub>p</sub> = 200 kPa. A load raises the stress at mid-depth by 200 kPa. What is the primary settlement?',
+    o: [['143 mm', 1], ['301 mm', 0], ['111 mm', 0], ['50 mm', 0]],
+    e: 'The stress crosses the preconsolidation pressure, so the calculation takes two terms: S = (H/(1 + e\u2080))[C<sub>r</sub> log(\u03c3\u2032<sub>p</sub>/\u03c3\u2032\u2080) + C<sub>c</sub> log(\u03c3\u2032<sub>f</sub>/\u03c3\u2032<sub>p</sub>)] = 2105 mm \u00d7 [0.05 log 2 + 0.30 log 1.5] = 2105 \u00d7 (0.0151 + 0.0528) = <b>143 mm</b>. Using C<sub>c</sub> over the whole range gives 301 mm and oversizes the works; using C<sub>r</sub> throughout gives 50 mm and undersizes them; 111 mm is the virgin term alone, with the recompression left out.' },
+
+  /* ---------------- Site characterisation ---------------- */
+  { id: 'SIT1', d: 'SIT', w: 1,
+    q: 'A CPT records a cone tip resistance of 5 MPa and a sleeve friction of 100 kPa. What is the friction ratio?',
+    o: [['2.0 %', 1], ['0.5 %', 0], ['20 %', 0], ['5.0 %', 0]],
+    e: 'R<sub>f</sub> = f<sub>s</sub>/q<sub>c</sub> \u00d7 100 = 0.1/5 \u00d7 100 = <b>2.0 %</b>. The arithmetic is trivial; the units are where it goes wrong, because q<sub>c</sub> is logged in MPa and f<sub>s</sub> in kPa.' },
+  { id: 'SIT2', d: 'SIT', w: 2,
+    q: 'A piezocone in soft clay records q<sub>c</sub> = 0.80 MPa, with a pore pressure of u<sub>2</sub> = 400 kPa measured just behind the cone. The cone\u2019s net area ratio is a = 0.75. What is the corrected cone resistance q<sub>t</sub>?',
+    o: [['0.90 MPa', 1], ['1.10 MPa', 0], ['1.20 MPa', 0], ['0.70 MPa', 0]],
+    e: 'q<sub>t</sub> = q<sub>c</sub> + u<sub>2</sub>(1 \u2212 a) = 0.80 + 0.40 \u00d7 0.25 = <b>0.90 MPa</b>. Multiplying by a instead of (1 \u2212 a) gives 1.10; adding all of u<sub>2</sub> gives 1.20; subtracting it gives 0.70. A 12 % correction looks small, but in soft clay every strength estimate is built on q<sub>t</sub> minus the overburden, so the error grows after the subtraction.' },
+  { id: 'SIT3', d: 'SIT', w: 2,
+    q: 'At a depth where the total overburden stress is 100 kPa, the corrected cone resistance is q<sub>t</sub> = 1.2 MPa. Using N<sub>kt</sub> = 15, estimate the undrained shear strength.',
+    o: [['73 kPa', 1], ['80 kPa', 0], ['110 kPa', 0], ['55 kPa', 0]],
+    e: 's<sub>u</sub> = (q<sub>t</sub> \u2212 \u03c3<sub>v</sub>)/N<sub>kt</sub> = (1200 \u2212 100)/15 = <b>73 kPa</b>. Leaving the overburden in gives 80 kPa. N<sub>kt</sub> is not a constant of nature: it is calibrated per site, commonly 10 to 20, and the strength moves by a factor of two across that range.' },
+  { id: 'SIT4', d: 'SIT', w: 2,
+    q: 'An SPT gives N = 20 with a hammer whose measured energy ratio is 75 %. What is N<sub>60</sub>?',
+    o: [['25', 1], ['16', 0], ['20', 0], ['30', 0]],
+    e: 'N<sub>60</sub> = N \u00d7 ER/60 = 20 \u00d7 75/60 = <b>25</b>. An efficient hammer drives the sampler further per blow, so the raw count understates the soil relative to the 60 % reference and the correction must raise it. Dividing the other way gives 16, the usual error.' },
+  { id: 'SIT5', d: 'SIT', w: 3,
+    q: 'In a simplified liquefaction screening, a CPT sounding returns a soil behaviour type index I<sub>c</sub> of 2.8. What does the usual screening criterion do with that layer?',
+    o: [['Treats it as clay-like and screens it out of the simplified triggering procedure', 1],
+        ['Treats it as clean sand, the most liquefiable layer in the profile', 0],
+        ['Rejects the sounding, because I<sub>c</sub> cannot exceed 2.6', 0],
+        ['Treats it as liquefiable but applies no fines correction', 0]],
+    e: 'I<sub>c</sub> rises as behaviour turns fine-grained, and the common cut-off is about 2.6: above it the material is taken as clay-like and assessed for cyclic softening rather than with a sand triggering curve. <b>Screened out</b> is right, but the cut-off is a convention, not a law, and transitional silts near 2.6 deserve sampling rather than a rule.' },
+
+  /* ---------------- Pattern & spatial reasoning ---------------- */
+  { id: 'PAT1', d: 'PAT', w: 1,
+    q: 'The oedometer curve below is for an undisturbed clay sample. Estimate its preconsolidation pressure.',
+    fig: function () { return F.eLog(); },
+    cap: 'Open circles: load increments from 12.5 to 1600 kPa.',
+    o: [['About 150 kPa', 1], ['About 40 kPa', 0], ['About 600 kPa', 0], ['About 1,600 kPa', 0]],
+    e: 'The curve runs flat along the recompression branch, then bends onto the steep virgin compression line. The preconsolidation pressure sits at that bend, and the two straight branches extended meet at about <b>150 kPa</b>, which is what Casagrande\u2019s construction formalises. 40 kPa is still on the flat branch; 600 kPa is well down the virgin line; 1,600 kPa is simply the last load step.' },
+  { id: 'PAT2', d: 'PAT', w: 2,
+    q: 'Three Mohr circles from a series of drained triaxial tests are shown below, in order. Which circle continues the series?',
+    fig: function () { return F.mohrSeries(); },
+    cap: 'Horizontal axis: effective normal stress, kPa.',
+    visual: true,
+    o: [[F.mohrPanel(50, 450), 1], [F.mohrPanel(150, 450), 0], [F.mohrPanel(50, 400), 0], [F.mohrPanel(150, 350), 0]],
+    e: 'The cell pressure is held at \u03c3\u2032<sub>3</sub> = 50 kPa throughout while the deviator grows by 100 kPa each test, so the next circle keeps its left-hand point at 50 and moves its right-hand point to <b>450 kPa</b>. The tempting distractor is the circle of the right size in the wrong place: same radius, but with \u03c3\u2032<sub>3</sub> moved to 150, which would be a different test altogether.' },
+  { id: 'PAT3', d: 'PAT', w: 2,
+    q: 'Four particle size distributions are plotted below. Which one is gap graded?',
+    fig: function () { return F.gradation(); },
+    cap: 'Percent passing against particle size on a logarithmic scale.',
+    o: [['Curve C', 1], ['Curve A', 0], ['Curve B', 0], ['Curve D', 0]],
+    e: 'A gap-graded soil is missing a band of sizes, and the gap shows as a <b>flat shelf</b> in the curve, exactly what C does between roughly 2 mm and 0.25 mm. A is the smooth, broad S of a well-graded soil; B is the steep riser of a uniform sand; D is a fine-grained soil that never reaches the gravel sizes.' },
+  { id: 'PAT4', d: 'PAT', w: 3,
+    q: 'Four effective stress paths start from the same point in q\u2013p\u2032 space. Which one belongs to an undrained triaxial compression test on a loose, contractive sand?',
+    fig: function () { return F.stressPath(); },
+    cap: 'Dashed line: critical state line. All four paths start from p\u2032 = 200 kPa, q = 0.',
+    o: [['Path C', 1], ['Path A', 0], ['Path B', 0], ['Path D', 0]],
+    e: 'Undrained means no volume change, so a soil that wants to contract generates positive pore pressure instead, and p\u2032 <em>falls</em>: the path bends to the <b>left</b>, as C does, until it reaches the critical state line at a low mean stress. A is the 3:1 path of a drained test. B holds p\u2032 constant, which is a total stress path or an undrained test with no excess pore pressure. D swings right: the dilative response of a dense sand.' },
+  { id: 'PAT5', d: 'PAT', w: 3,
+    q: 'A layer of the coarse sand below is placed beneath the silt loam as a capillary barrier. From these conductivity curves, the barrier only works while the suction at the contact stays above roughly what value?',
+    fig: function () { return F.kPsi(); },
+    cap: 'Unsaturated hydraulic conductivity against suction, both axes logarithmic.',
+    o: [['15 cm', 1], ['5 cm', 0], ['50 cm', 0], ['150 cm', 0]],
+    e: 'The two curves cross at about <b>15 cm</b> of suction, where both soils conduct roughly 0.08 cm/h. <em>Below</em> that the coarse sand is the more conductive, so water crosses the contact as fast as it arrives and the barrier does nothing. <em>Above</em> it the large pores have drained, the sand conducts less than the silt loam, and water is held in the fine soil. Notice what this does to intuition: saturated, the sand conducts about 66 times better than the silt loam (29.7 against 0.45 cm/h); by 30 cm of suction it conducts about 26 times <em>worse</em> (0.0012 against 0.033 cm/h). A coarse layer specified on saturated conductivity alone has been specified on the wrong number.' },
+
+  /* ---------------- Judgement & estimation ---------------- */
+  { id: 'JUD1', d: 'JUD', w: 2,
+    q: 'A compacted clay liner is specified for a containment facility. What order of saturated hydraulic conductivity does such a specification normally demand?',
+    o: [['10\u207b\u2079 m/s', 1], ['10\u207b\u2076 m/s', 0], ['10\u207b\u00b3 m/s', 0], ['10\u207b\u00b9\u00b2 m/s', 0]],
+    e: 'The familiar requirement is 1 \u00d7 10\u207b\u2077 cm/s, which is <b>1 \u00d7 10\u207b\u2079 m/s</b>. Much above that the liner leaks faster than the design allows; 10\u207b\u00b9\u00b2 m/s is beyond what a compacted natural clay reliably achieves in the field, and specifying it would be asking for a geomembrane under another name.' },
+  { id: 'JUD2', d: 'JUD', w: 2,
+    q: 'A laboratory sheet reports a soil with porosity n = 0.60 and void ratio e = 0.50. What should you conclude?',
+    o: [['The two are inconsistent: n = 0.60 implies e = 1.50', 1],
+        ['They are consistent; this is a loose silt', 0],
+        ['They are consistent only if the soil is saturated', 0],
+        ['They are consistent only if G<sub>s</sub> exceeds 2.70', 0]],
+    e: 'e = n/(1 \u2212 n) = 0.60/0.40 = <b>1.50</b>, not 0.50. The relationship is pure geometry: it holds whatever the soil, saturated or dry, whatever G<sub>s</sub> is. A pair like this means a transcription error upstream, and it is worth finding before anything is derived from the sheet.' },
+  { id: 'JUD3', d: 'JUD', w: 2,
+    q: 'A consolidation report gives c<sub>v</sub> = 3 m\u00b2/yr. What is that in SI base units?',
+    o: [['9.5 \u00d7 10\u207b\u2078 m\u00b2/s', 1], ['9.5 \u00d7 10\u207b\u2075 m\u00b2/s', 0], ['3.5 \u00d7 10\u207b\u00b3 m\u00b2/s', 0], ['8.2 \u00d7 10\u207b\u2074 m\u00b2/s', 0]],
+    e: 'A year is 3.156 \u00d7 10\u2077 s, so 3/(3.156 \u00d7 10\u2077) = <b>9.5 \u00d7 10\u207b\u2078 m\u00b2/s</b>. Consolidation coefficients turn up in m\u00b2/yr, cm\u00b2/s and even ft\u00b2/day in the same report, and a factor hidden in a unit is the easiest way to be out by decades on a settlement schedule.' },
+  { id: 'JUD4', d: 'JUD', w: 2,
+    q: 'Roughly how much water, by mass, is held in one cubic metre of saturated clay at a water content of 40 %, with G<sub>s</sub> = 2.70?',
+    o: [['About 520 kg', 1], ['About 400 kg', 0], ['About 730 kg', 0], ['About 1,080 kg', 0]],
+    e: 'Saturated, e = wG<sub>s</sub> = 1.08, so water fills n = e/(1 + e) = 0.52 of the volume: <b>about 520 kg</b>. Check it another way: the bulk density is (G<sub>s</sub> + e)/(1 + e) \u00d7 1000 = 1,817 kg/m\u00b3, of which 1,298 kg is solids and 0.40 \u00d7 1,298 = 519 kg is water. 730 kg applies w to the bulk mass instead of the dry mass, 400 kg applies it to a round tonne, and 1,080 kg reads e as a volume fraction.' },
+  { id: 'JUD5', d: 'JUD', w: 3,
+    q: 'Four values appear in a draft report on a soft, normally consolidated marine clay. Which one should stop you first?',
+    o: [['\u03c6\u2032 = 42\u00b0', 1], ['w = 65 %', 0], ['s<sub>u</sub> = 18 kPa', 0], ['C<sub>c</sub> = 0.65', 0]],
+    e: 'A soft normally consolidated clay has a critical state friction angle somewhere around 20\u00b0 to 28\u00b0; <b>42\u00b0</b> belongs to a dense angular sand or gravel, and in a stability analysis it would roughly double the available resistance. The other three hang together: a high water content, a low undrained strength and a high compressibility are what a soft marine clay is. Values are suspicious as a <em>set</em>, not one at a time.' }
+  ];
+
+  root.GIQ.DOMAINS = DOMAINS;
+  root.GIQ.ITEMS = ITEMS;
+})(typeof window !== 'undefined' ? window : globalThis);

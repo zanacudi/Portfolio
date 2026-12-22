@@ -1,5 +1,5 @@
 /*
- * GQ TEST — SCORE COLLECTION & NORMING BACKEND (GOOGLE APPS SCRIPT)
+ * GIQ TEST — SCORE COLLECTION & NORMING BACKEND (GOOGLE APPS SCRIPT)
  * =================================================================
  * This file is NOT served by GitHub Pages — it is reference/backup source for
  * code that lives on Google's infrastructure (one private Google Sheet plus an
@@ -7,17 +7,17 @@
  * and separate deployment so the two never interfere.
  *
  * WHAT IT DOES
- *   1. Receives one row per completed GQ attempt that the taker chose to send.
+ *   1. Receives one row per completed GIQ attempt that the taker chose to send.
  *   2. Computes norms from those rows on demand: a raw-score to percentile
  *      table, a normalised scale score, item difficulty and discrimination,
  *      and KR-20 reliability.
- *   3. Prints a block of JavaScript you paste into gq-test.html so the page
+ *   3. Prints a block of JavaScript you paste into giq/giq-app.js so the page
  *      can show a real sample percentile beside the designed score. The page
  *      itself never queries this sheet — it carries a static snapshot, so it
  *      stays a single file with no runtime dependency.
  *
  * WHAT IS STORED — and what is not
- *   Stored: a random attempt id, UTC timestamp, 28 right/wrong bits, weighted
+ *   Stored: a random attempt id, UTC timestamp, 35 right/wrong bits, weighted
  *   total, items correct, scale score, seconds taken, whether the run was
  *   timed, whether it was the taker's first attempt, and the two optional
  *   self-reported classifiers (experience band, role).
@@ -26,7 +26,7 @@
  *
  * SETUP — about ten minutes, once
  *
- *   1. Create a new Google Sheet, "GQ Test — Attempts". Keep it private; it is
+ *   1. Create a new Google Sheet, "GIQ Test — Attempts". Keep it private; it is
  *      never shared with anyone. Rename the first tab to exactly: Attempts
  *      Leave row 1 empty — the script writes the header the first time a row
  *      arrives, so the column order can never drift out of step with the code.
@@ -40,20 +40,20 @@
  *      Deploy, authorise when prompted (first time only), and copy the Web App
  *      URL it gives you. It ends in /exec.
  *
- *   4. Paste that URL into the GQ_ENDPOINT constant near the top of the
- *      <script> block in gq-test.html, replacing the empty string. With it
+ *   4. Paste that URL into the GIQ_ENDPOINT constant near the top of
+ *      giq/giq-app.js, replacing the empty string. With it
  *      empty the page simply does not offer to send anything, so the site is
  *      safe to publish before this step and the button appears only once you
  *      are ready.
  *
- *   5. Reload the sheet once so the "GQ" menu appears in its menu bar.
+ *   5. Reload the sheet once so the "GIQ" menu appears in its menu bar.
  *
  * USING IT
- *   GQ -> Build norms block  — computes everything and shows a dialog with the
- *   JavaScript to paste over the NORMS constant in gq-test.html. Run it
+ *   GIQ -> Build norms block  — computes everything and shows a dialog with the
+ *   JavaScript to paste over the NORMS line in giq/giq-app.js. Run it
  *   whenever you want to refresh; republish the page afterwards.
  *
- *   GQ -> Item report        — difficulty and discrimination per item, with a
+ *   GIQ -> Item report        — difficulty and discrimination per item, with a
  *   verdict on each. This is the one that tells you which questions to rewrite.
  *
  *   IMPORTANT: menu actions always run the latest saved code with no redeploy.
@@ -69,15 +69,15 @@
  */
 
 var SHEET_NAME   = 'Attempts';
-var N_ITEMS      = 28;
-var MAX_WEIGHT   = 59;   // must match TOTAL_W in gq-test.html
+var N_ITEMS      = 35;
+var MAX_WEIGHT   = 72;   // must match the sum of item weights in giq/giq-items.js
 var MIN_N_NORMS  = 100;  // below this the page keeps the designed scale only
 
 var EXPERIENCE = ['', '0-2', '3-5', '6-10', '10+'];
 var ROLES      = ['', 'student', 'eit', 'engineer', 'academic', 'other'];
 
 var HEADER = ['Timestamp (UTC)', 'Attempt ID', 'Weighted', 'Correct', 'Scale score',
-              'Seconds', 'Timed', 'First attempt', 'Experience', 'Role', 'Items (28 bits)'];
+              'Seconds', 'Timed', 'First attempt', 'Experience', 'Role', 'Items (35 bits)'];
 
 /* ===================================================================
    Receiving an attempt
@@ -94,7 +94,7 @@ function doPost(e) {
     // Server-side validation. Anything that fails is simply refused rather
     // than coerced, so a malformed row can never quietly skew a norm.
     var bits = (d.bits || '').toString();
-    if (!/^[01]{28}$/.test(bits)) return jsonOut({ ok: false, code: 'bad_bits' });
+    if (!/^[01]{35}$/.test(bits)) return jsonOut({ ok: false, code: 'bad_bits' });
 
     var weighted = num(d.weighted, 0, MAX_WEIGHT);
     var correct  = num(d.correct, 0, N_ITEMS);
@@ -157,7 +157,7 @@ function jsonOut(obj) {
    Menu
    =================================================================== */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('GQ')
+  SpreadsheetApp.getUi().createMenu('GIQ')
     .addItem('Build norms block', 'buildNormsBlock')
     .addItem('Item report', 'itemReport')
     .addToUi();
@@ -176,7 +176,7 @@ function normingRows() {
     if (String(r[6]).toLowerCase() !== 'yes') continue;   // timed
     if (String(r[7]).toLowerCase() !== 'yes') continue;   // first attempt
     var bits = String(r[10]).replace(/^'/, '');
-    if (!/^[01]{28}$/.test(bits)) continue;
+    if (!/^[01]{35}$/.test(bits)) continue;
     out.push({ weighted: Number(r[2]), correct: Number(r[3]), seconds: Number(r[5]),
                exp: String(r[8]), role: String(r[9]), bits: bits });
   }
@@ -233,7 +233,7 @@ function buildNormsBlock() {
     '   Raw mean ' + mean.toFixed(1) + ' / ' + MAX_WEIGHT + ', SD ' + sd.toFixed(1) +
     ', median ' + med + ', KR-20 ' + kr20(rows).toFixed(2) + '.\n' +
     '   Index is the weighted score, 0 to ' + MAX_WEIGHT + '; the value is the normalised scale score. */\n' +
-    'const NORMS = {\n' +
+    'var NORMS = {\n' +
     '  n: ' + n + ',\n' +
     '  asOf: "' + Utilities.formatDate(new Date(), 'UTC', 'd MMMM yyyy') + '",\n' +
     '  kr20: ' + kr20(rows).toFixed(2) + ',\n' +
@@ -241,7 +241,7 @@ function buildNormsBlock() {
     '  scale: [' + table.join(', ') + ']\n' +
     '};';
 
-  showText('Paste this over the NORMS constant in gq-test.html', block);
+  showText('Paste this over the NORMS line in giq/giq-app.js', block);
 }
 
 /* Acklam's rational approximation to the inverse normal CDF; ~1e-9 absolute,
@@ -321,8 +321,8 @@ function itemReport() {
 }
 
 function itemWeight(k) {
-  // weights of the 28 items in order, mirroring gq-test.html
-  var W = [1,1,2,2, 1,2,2,3, 1,2,3,3, 2,2,3,2, 1,2,2,3, 2,2,3,3, 2,2,2,3];
+  // weights of the 35 items in order, mirroring giq/giq-items.js
+  var W = [1,1,2,2,3, 1,2,2,2,3, 1,2,2,3,3, 1,2,2,2,3, 1,2,2,2,3, 1,2,2,3,3, 2,2,2,2,3];
   return W[k];
 }
 
