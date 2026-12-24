@@ -334,9 +334,136 @@
     return out;
   }
 
+
+  /* =====================================================================
+     Filter design: NRCS (2017) NEH Part 633 Chapter 26, the procedure the
+     ASDSO Dam Safety Toolbox points to. Sizes in mm, percent passing 0-100.
+     A gradation is [[size, percentPassing], ...], any order.
+     ===================================================================== */
+  var NO4 = 4.75, NO200 = 0.075;
+  function gradSort(g) {
+    return g.filter(function (r) { return r[0] > 0 && isFinite(r[1]); })
+      .map(function (r) { return [+r[0], Math.max(0, Math.min(100, +r[1]))]; })
+      .sort(function (a, b) { return a[0] - b[0]; });
+  }
+  /* percent passing at a size, log-linear between points */
+  function passingAt(g, d) {
+    if (d <= g[0][0]) return g[0][1];
+    if (d >= g[g.length - 1][0]) return g[g.length - 1][1];
+    for (var i = 1; i < g.length; i++) if (g[i][0] >= d) {
+      var a = g[i - 1], b = g[i], t = (Math.log(d) - Math.log(a[0])) / (Math.log(b[0]) - Math.log(a[0]));
+      return a[1] + t * (b[1] - a[1]);
+    }
+    return 100;
+  }
+  /* size at which p percent passes (Dp), log-linear; NaN if outside the data */
+  function sizeAt(g, p) {
+    if (p < g[0][1] - 1e-9 || p > g[g.length - 1][1] + 1e-9) return NaN;
+    for (var i = 1; i < g.length; i++) {
+      var a = g[i - 1], b = g[i];
+      if (p >= Math.min(a[1], b[1]) - 1e-9 && p <= Math.max(a[1], b[1]) + 1e-9) {
+        if (b[1] === a[1]) return a[0];
+        var t = (p - a[1]) / (b[1] - a[1]);
+        return Math.exp(Math.log(a[0]) + t * (Math.log(b[0]) - Math.log(a[0])));
+      }
+    }
+    return NaN;
+  }
+  var D90_TABLE = [[0.5, 20], [1.0, 25], [2.0, 30], [5.0, 40], [10, 50], [Infinity, 60]];
+  function maxD90For(d10) { for (var i = 0; i < D90_TABLE.length; i++) if (d10 < D90_TABLE[i][0]) return D90_TABLE[i][1]; return 60; }
+  /* log-linear line through (d1,p1),(d2,p2): size at percent p */
+  function lineSize(d1, p1, d2, p2, p) { return Math.exp(Math.log(d1) + (p - p1) / (p2 - p1) * (Math.log(d2) - Math.log(d1))); }
+
+  function filterDesign(base) {
+    var g = gradSort(base), out = { notes: [] };
+    if (g.length < 2) return null;
+    if (g[g.length - 1][1] < 100) g.push([g[g.length - 1][0] * 2, 100]);
+    out.base = g;
+    var p4 = passingAt(g, NO4), p200 = passingAt(g, NO200);
+    out.p4 = p4; out.p200 = p200;
+    /* steps 2-3: regrade on the No. 4 sieve when there is gravel, unless fines < 15 % */
+    var reg = g;
+    out.regraded = false;
+    if (p4 < 99.95) {
+      if (p200 < 15) out.notes.push('The soil has gravel but less than 15% fines, so it is not regraded (unless it is gap-graded or broadly graded, which this tool does not check).');
+      else {
+        out.regraded = true;
+        reg = g.filter(function (r) { return r[0] < NO4; }).map(function (r) { return [r[0], r[1] * 100 / p4]; });
+        reg.push([NO4, 100]);
+        reg = gradSort(reg);
+      }
+    }
+    out.reg = reg;
+    var A = passingAt(reg, NO200), d85 = sizeAt(reg, 85), d15b = sizeAt(g, 15);
+    out.A = A; out.d85 = d85; out.d15b = d15b;
+    /* step 4: category */
+    var cat = A > 85 ? 1 : A >= 40 ? 2 : A >= 15 ? 3 : 4;
+    out.cat = cat;
+    /* step 5: filtering criterion, maximum D15 */
+    var maxD15, rule;
+    if (cat === 1) { maxD15 = Math.max(9 * d85, 0.2); rule = '9 \u00d7 d85 = ' + (9 * d85).toFixed(3) + ' mm' + (9 * d85 < 0.2 ? ', raised to the 0.2 mm floor' : ''); }
+    else if (cat === 2) { maxD15 = 0.7; rule = '0.7 mm for this category'; }
+    else if (cat === 3) {
+      var f4 = Math.max(4 * d85, 0.7);
+      maxD15 = (40 - A) / (40 - 15) * (f4 - 0.7) + 0.7;
+      rule = '[(40 \u2212 A)/(40 \u2212 15)] \u00d7 (4 \u00d7 d85 \u2212 0.7 mm) + 0.7 mm, with A = ' + A.toFixed(1) + '%' + (4 * d85 < 0.7 ? ' (4 \u00d7 d85 below 0.7 mm, so 0.7 mm is used)' : '');
+    } else { maxD15 = 4 * d85; rule = '4 \u00d7 d85 = ' + maxD15.toFixed(3) + ' mm'; }
+    out.maxD15 = maxD15; out.rule = rule;
+    /* step 6: permeability criterion, minimum D15 */
+    out.minD15 = Math.max(0.1, maxD15 / 5);
+    /* step 7: D60 limits, band width 5 */
+    out.minD60 = maxD15; out.maxD60 = 5 * out.minD60;
+    /* step 8: maximum size and fines */
+    out.maxD100 = 50.8; out.maxFines = 5;
+    /* step 9: segregation */
+    out.minD10 = out.minD15 / 1.2; out.maxD90 = maxD90For(out.minD10);
+    /* step 10: band.  Coarse side through (maxD15,15) and (maxD60,60); fine side through (minD15,15)
+       and (minD60,60), each limited to CU <= 6 by its D10, D90 and D100 caps. */
+    function side(d15, d60, fine) {
+      var pts = [];
+      var d0 = lineSize(d15, 15, d60, 60, 0);
+      if (fine) {
+        /* fine side: preliminary D10 = D15/1.2 (step 9); its D5 may not be finer than the No. 200 sieve (5% fines) */
+        var d10 = d15 / 1.2, d5 = Math.max(NO200, lineSize(d10, 10, d15, 15, 5));
+        pts.push([d5 * 0.8, 0]); pts.push([d5, 5]); if (d10 > d5) pts.push([d10, 10]);
+      } else pts.push([d0, 0]);
+      pts.push([d15, 15]); pts.push([d60, 60]);
+      var d90 = Math.min(lineSize(d15, 15, d60, 60, 90), fine ? Infinity : out.maxD90);
+      var d100 = Math.min(lineSize(d15, 15, d60, 60, 100), out.maxD100);
+      if (d90 > d60) pts.push([d90, 90]);
+      pts.push([Math.max(d100, d90 * 1.01), 100]);
+      return gradSort(pts);
+    }
+    out.coarse = side(maxD15, out.maxD60, false);
+    out.fineSide = side(out.minD15, out.minD60, true);
+    out.cuCoarse = out.maxD60 / sizeAt(out.coarse, 10);
+    out.cuFine = out.minD60 / sizeAt(out.fineSide, 10);
+    out.permRatio = isFinite(d15b) ? out.minD15 / d15b : NaN;
+    return out;
+  }
+  /* check a candidate filter gradation against a design */
+  function filterCheck(des, cand) {
+    var c = gradSort(cand);
+    if (c.length < 2 || !des) return null;
+    if (c[c.length - 1][1] < 100) c.push([c[c.length - 1][0] * 2, 100]);
+    var D15 = sizeAt(c, 15), D60 = sizeAt(c, 60), D10 = sizeAt(c, 10), D90 = sizeAt(c, 90), fines = passingAt(c, NO200);
+    var D100 = c.filter(function (r) { return r[1] >= 99.95; })[0];
+    D100 = D100 ? D100[0] : c[c.length - 1][0];
+    var cu = D60 / D10;
+    return { grad: c, D15: D15, D60: D60, D10: D10, D90: D90, fines: fines, D100: D100, cu: cu, rows: [
+      { name: 'Holds the base soil back (D15 \u2264 ' + des.maxD15.toFixed(2) + ' mm)', v: D15, ok: D15 <= des.maxD15 * 1.0001 },
+      { name: 'Drains freely (D15 \u2265 ' + des.minD15.toFixed(2) + ' mm)', v: D15, ok: D15 >= des.minD15 * 0.9999 },
+      { name: 'Fines (passing No. 200) \u2264 5%', v: fines, unit: '%', ok: fines <= 5.0001 },
+      { name: 'Resists segregation (D90 \u2264 ' + des.maxD90 + ' mm)', v: D90, ok: !(D90 > des.maxD90) },
+      { name: 'Largest particle \u2264 2 in (50 mm)', v: D100, ok: D100 <= 50.8 },
+      { name: 'Uniformity (D60/D10 between 2 and 6)', v: cu, unit: '', ok: cu >= 2 && cu <= 6 }
+    ] };
+  }
+
   root.SWCC = {
     SOILS: SOILS, ORDER: ORDER, soil: soil, preset: preset,
     Se: Se, theta: theta, cap: cap, K: K, psiForK: psiForK,
-    crossover: crossover, storedAbove: storedAbove, Column: Column, verify: verify
+    crossover: crossover, storedAbove: storedAbove, Column: Column, verify: verify,
+    filterDesign: filterDesign, filterCheck: filterCheck, passingAt: passingAt, sizeAt: sizeAt, NO4: NO4, NO200: NO200
   };
 })(typeof window !== 'undefined' ? window : globalThis);

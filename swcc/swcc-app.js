@@ -120,7 +120,7 @@
   function mkChart(id, cfg) { return new Chart($(id).getContext('2d'), cfg); }
 
   /* ---------------- tabs ---------------- */
-  var TABS = ['curves', 'barrier', 'run'];
+  var TABS = ['spectrum', 'curves', 'barrier', 'run', 'filter'];
   var shown = {};
   function showTab(name) {
     TABS.forEach(function (t) {
@@ -128,9 +128,190 @@
       $('p-' + t).classList.toggle('hide', t !== name);
     });
     if (!shown[name]) { shown[name] = true; INIT[name](); }
-    if (history.replaceState) history.replaceState(null, '', name === 'curves' ? location.pathname : '#' + name);
+    if (history.replaceState) history.replaceState(null, '', name === 'spectrum' ? location.pathname : '#' + name);
   }
   TABS.forEach(function (t) { $('tab-' + t).addEventListener('click', function () { showTab(t); }); });
+
+
+
+  /* =====================================================================
+     5. Filter design (NRCS NEH 633 Ch. 26, via the ASDSO Dam Safety Toolbox)
+     ===================================================================== */
+  var F_BASE = {
+    clay:     { name: 'Lean clay core (example)', g: [[4.75, 100], [2, 100], [0.85, 99], [0.425, 98], [0.25, 97], [0.15, 95], [0.075, 90], [0.02, 65], [0.005, 35], [0.002, 22]] },
+    silt:     { name: 'Silt (example)', g: [[4.75, 100], [2, 100], [0.425, 99], [0.15, 92], [0.075, 75], [0.02, 35], [0.005, 12], [0.002, 6]] },
+    sm:       { name: 'Silty sand (example)', g: [[4.75, 100], [2, 97], [0.85, 88], [0.425, 72], [0.25, 55], [0.15, 42], [0.075, 30], [0.02, 15], [0.005, 7]] },
+    gravelly: { name: 'Clayey sand with gravel (example, regraded)', g: [[50, 100], [19, 85], [9.5, 75], [4.75, 65], [2, 58], [0.85, 52], [0.425, 45], [0.15, 35], [0.075, 28], [0.02, 18], [0.005, 10]] },
+    sand:     { name: 'Clean fine sand (example)', g: [[4.75, 100], [2, 99], [0.85, 95], [0.425, 80], [0.25, 45], [0.15, 15], [0.075, 3]] }
+  };
+  var F_CAND = {
+    csand:  { name: 'Typical concrete sand (example)', g: [[9.5, 100], [4.75, 97.5], [2.36, 90], [1.18, 67.5], [0.6, 42.5], [0.3, 17.5], [0.15, 5], [0.075, 1.5]] },
+    coarse: { name: 'Coarse sand and fine gravel (example)', g: [[19, 100], [9.5, 90], [4.75, 70], [2.36, 45], [1.18, 25], [0.6, 12], [0.3, 4], [0.075, 1]] },
+    fine:   { name: 'Fine silty sand (example)', g: [[2, 100], [0.85, 96], [0.425, 85], [0.25, 60], [0.15, 30], [0.075, 9]] }
+  };
+  var fil = { ch: null };
+  function gradTxt(g) { return g.map(function (r) { return r[0] + '\t' + r[1]; }).join('\n'); }
+  function parseGrad(t) {
+    return t.split(/\n/).map(function (l) { var m = l.trim().split(/[\s,;]+/).map(parseFloat); return m.length >= 2 && isFinite(m[0]) && isFinite(m[1]) ? [m[0], m[1]] : null; })
+      .filter(Boolean);
+  }
+  function initFilter() {
+    $('fBase').innerHTML = Object.keys(F_BASE).map(function (k) { return '<option value="' + k + '">' + F_BASE[k].name + '</option>'; }).join('') + '<option value="own">Your own gradation</option>';
+    $('fCand').innerHTML = Object.keys(F_CAND).map(function (k) { return '<option value="' + k + '">' + F_CAND[k].name + '</option>'; }).join('') + '<option value="own">Your own gradation</option>';
+    $('fBaseTxt').value = gradTxt(F_BASE.clay.g); $('fCandTxt').value = gradTxt(F_CAND.csand.g);
+    $('fBase').addEventListener('change', function () { var k = $('fBase').value; if (F_BASE[k]) $('fBaseTxt').value = gradTxt(F_BASE[k].g); drawFilter(); });
+    $('fCand').addEventListener('change', function () { var k = $('fCand').value; if (F_CAND[k]) $('fCandTxt').value = gradTxt(F_CAND[k].g); drawFilter(); });
+    $('fBaseTxt').addEventListener('input', function () { $('fBase').value = 'own'; drawFilter(); });
+    $('fCandTxt').addEventListener('input', function () { $('fCand').value = 'own'; drawFilter(); });
+    var sieves = [[0.075, 'No. 200'], [0.425, 'No. 40'], [4.75, 'No. 4'], [19, '3/4 in'], [50.8, '2 in']];
+    var sievePlugin = { id: 'sieves', beforeDatasetsDraw: function (chart) {
+      var x = chart.scales.x, a = chart.chartArea, ctx = chart.ctx, lastX = -1e9, narrow = a.right - a.left < 500; ctx.save();
+      sieves.forEach(function (sv) {
+        if (narrow && sv[1] !== 'No. 200' && sv[1] !== 'No. 4') return;
+        var X = x.getPixelForValue(sv[0]); if (X < a.left || X > a.right || X - lastX < 40) return; lastX = X;
+        ctx.strokeStyle = 'rgba(100,116,139,.35)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X, a.top); ctx.lineTo(X, a.bottom); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#64748b'; ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(sv[1], X, a.top + 11);
+      }); ctx.restore(); } };
+    fil.ch = new Chart($('cGrad').getContext('2d'), { type: 'scatter', data: { datasets: [] }, plugins: [sievePlugin], options: {
+      scales: { x: axis('logarithmic', 'Particle size (mm)', 0.001, 100), y: axis('linear', 'Percent passing', 0, 100) },
+      plugins: { legend: legend() } } });
+    drawFilter();
+  }
+  function mm(v) { return !isFinite(v) ? '\u2014' : v >= 10 ? v.toFixed(0) + ' mm' : v >= 1 ? v.toFixed(1) + ' mm' : v.toFixed(2) + ' mm'; }
+  function drawFilter() {
+    var base = parseGrad($('fBaseTxt').value), cand = parseGrad($('fCandTxt').value);
+    var d = base.length >= 2 ? S.filterDesign(base) : null;
+    if (!d || !isFinite(d.d85)) {
+      ['fCat', 'fMax', 'fMin', 'fD60'].forEach(function (id) { $(id).innerHTML = '\u2014'; });
+      $('fCatS').textContent = ''; $('fSteps').innerHTML = '<li>Enter at least two sieves for the base soil, covering 85% passing.</li>'; $('fCheck').innerHTML = '';
+      fil.ch.data.datasets = []; fil.ch.update(); return;
+    }
+    var CATN = { 1: 'fine silts and clays', 2: 'sands, silts and clays', 3: 'silty and clayey sands and gravels', 4: 'sands and gravels' };
+    $('fCat').textContent = d.cat; $('fCatS').textContent = Math.round(d.A) + '% fines: ' + CATN[d.cat];
+    $('fMax').textContent = mm(d.maxD15); $('fMin').textContent = mm(d.minD15);
+    $('fD60').textContent = mm(d.minD60).replace(' mm', '') + '\u2013' + mm(d.maxD60);
+    var st = [];
+    st.push('<b>Regrade on the No. 4 sieve.</b> ' + (d.regraded ? 'The soil has ' + Math.round(100 - d.p4) + '% gravel. Only the part finer than 4.75 mm is used, rescaled to 100%, because it is the finer part of the soil that can wash into a filter.' :
+      d.p4 < 99.95 ? d.notes[0] : 'No gravel, so the curve is used as it is.'));
+    st.push('<b>Find the category.</b> After regrading, ' + d.A.toFixed(0) + '% passes the No. 200 sieve, which is category ' + d.cat + ' (' + CATN[d.cat] + ').');
+    st.push('<b>Hold the soil back.</b> The filter D15 can be at most ' + mm(d.maxD15) + ': ' + d.rule + '. The base soil d85 is ' + mm(d.d85) + '.');
+    st.push('<b>Let water through.</b> The filter D15 must be at least ' + mm(d.minD15) + ', the larger of 0.1 mm and one fifth of the largest D15.' +
+      (isFinite(d.permRatio) ? ' That makes the finest allowed filter about ' + Math.round(d.permRatio) + ' times coarser than the base soil at D15.' : ''));
+    st.push('<b>Set the band.</b> The filter D60 runs from ' + mm(d.minD60) + ' to ' + mm(d.maxD60) + ', so the band is five times wide at D60 and keeps D60/D10 at or below 6.');
+    st.push('<b>Keep it clean and placeable.</b> At most 5% fines, which must be nonplastic, a largest particle of 2 in, and a D90 of at most ' + d.maxD90 + ' mm so the sand does not segregate when it is placed.');
+    $('fSteps').innerHTML = st.map(function (x) { return '<li>' + x + '</li>'; }).join('');
+    /* chart */
+    var band = { a: d.coarse.map(function (r) { return { x: r[0], y: r[1] }; }), b: d.fineSide.map(function (r) { return { x: r[0], y: r[1] }; }), color: 'rgba(13,148,136,.16)' };
+    var ds = [];
+    ds.push(line('Base soil', d.base.map(function (r) { return { x: r[0], y: r[1] }; }), '#7c4a2d', d.regraded ? { borderDash: [5, 4], borderWidth: 1.6 } : { pointRadius: 2.5 }));
+    if (d.regraded) ds.push(line('Base soil, regraded', d.reg.map(function (r) { return { x: r[0], y: r[1] }; }), '#7c4a2d', { pointRadius: 2.5 }));
+    ds.push(line('Filter band', band.a, '#0d9488', { borderWidth: 1.6 }));
+    ds.push(line('_band', band.b, '#0d9488', { borderWidth: 1.6 }));
+    var chk = cand.length >= 2 ? S.filterCheck(d, cand) : null;
+    if (chk) ds.push(line('Filter material', chk.grad.map(function (r) { return { x: r[0], y: r[1] }; }), '#2257d6', { pointRadius: 2.5 }));
+    fil.ch.options.plugins.fillBetween = { a: band.a, b: band.b, color: band.color };
+    fil.ch.data.datasets = ds; fil.ch.update();
+    if (!chk) { $('fCheck').innerHTML = ''; return; }
+    var allOk = chk.rows.every(function (r) { return r.ok; });
+    var t = '<table class="read verify" style="margin-top:12px"><tr><th>Check on the filter material</th><th>Value</th><th></th></tr>' +
+      chk.rows.map(function (r) {
+        var v = r.unit === '%' ? fx(r.v, 1) + '%' : r.unit === '' ? fx(r.v, 1) : mm(r.v);
+        return '<tr><td>' + r.name + '</td><td>' + v + '</td><td class="' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? 'meets' : 'fails') + '</td></tr>';
+      }).join('') + '</table>';
+    var firstBad = chk.rows.filter(function (r) { return !r.ok; })[0];
+    t += '<div class="callout ' + (allOk ? 'blue' : 'bad') + '"><p>' + (allOk ? 'This material meets every criterion here for this base soil.' :
+      'This material does not meet the criteria: ' + firstBad.name.charAt(0).toLowerCase() + firstBad.name.slice(1) + ' fails.') + '</p></div>';
+    $('fCheck').innerHTML = t;
+  }
+
+  /* =====================================================================
+     0. Fine to coarse: six soils at one suction
+     ===================================================================== */
+  var SPEC_KEYS = ['clay', 'clay_loam', 'silt_loam', 'loam', 'sandy_loam', 'sand'];
+  var SPEC_COL = ['#1e3a8a', '#2f62d0', '#0891b2', '#0d9488', '#c08a12', '#b45309'];
+  var KMIN = -9, KMAX = 2;
+  var spec = { soils: [], chT: null, chK: null, playing: false, raf: 0 };
+  function initSpectrum() {
+    spec.soils = SPEC_KEYS.map(function (k) { return S.preset(k); });
+    $('specRow').innerHTML = spec.soils.map(function (s, i) {
+      var ticks = ''; for (var e = KMIN + 1; e < KMAX; e++) ticks += '<i style="left:' + ((e - KMIN) / (KMAX - KMIN) * 100) + '%"></i>';
+      return '<div class="spec-soil" id="ss' + i + '">' +
+        '<div class="nm"><span class="dot" style="background:' + SPEC_COL[i] + '"></span>' + esc(s.name) + '</div>' +
+        '<div class="glass"><div class="water" id="sw' + i + '"></div><span class="pct" id="sp' + i + '"></span></div>' +
+        '<div class="th" id="st' + i + '"></div>' +
+        '<div class="kbar"><div class="fill" id="sb' + i + '" style="background:' + SPEC_COL[i] + '"></div>' + ticks + '</div>' +
+        '<div class="kv" id="sk' + i + '"></div><div class="rank" id="sr' + i + '"></div></div>';
+    }).join('');
+    var X = { min: 0.1, max: 1e3 };
+    spec.chT = mkChart('sTheta', { type: 'scatter', data: { datasets: [] }, options: {
+      scales: { x: axis('logarithmic', 'Suction |\u03c8| (cm)', X.min, X.max), y: axis('linear', 'Volumetric water content \u03b8', 0, 0.5) },
+      plugins: { legend: legend() } } });
+    spec.chK = mkChart('sK', { type: 'scatter', data: { datasets: [] }, options: {
+      scales: { x: axis('logarithmic', 'Suction |\u03c8| (cm)', X.min, X.max), y: axis('logarithmic', 'Hydraulic conductivity K (cm/h)', 1e-7, 100) },
+      plugins: { legend: legend() } } });
+    var P = logspace(-1, 3, 200);
+    spec.baseT = spec.soils.map(function (s, i) { return line(s.name, P.map(function (p) { return { x: p, y: S.theta(s, -p) }; }), SPEC_COL[i], { borderWidth: 2 }); });
+    spec.baseK = spec.soils.map(function (s, i) { return line(s.name, P.map(function (p) { return { x: p, y: Math.max(S.K(s, -p), 1e-12) }; }), SPEC_COL[i], { borderWidth: 2 }); });
+    $('specPsi').addEventListener('input', function () { stopSpec(); drawSpectrum(); });
+    $('specPlay').addEventListener('click', function () { if (spec.playing) stopSpec(); else playSpec(); });
+    drawSpectrum();
+  }
+  function stopSpec() { spec.playing = false; cancelAnimationFrame(spec.raf); $('specPlay').innerHTML = '\u25b6 Dry them out'; }
+  function playSpec() {
+    var el = $('specPsi');
+    if (+el.value >= 2.99) el.value = -1;
+    spec.playing = true; $('specPlay').innerHTML = '\u275a\u275a Pause';
+    var last = performance.now();
+    (function tick(now) {
+      if (!spec.playing) return;
+      var v = +el.value + (now - last) / 1000 * 0.45; last = now;   /* about 9 s from 0.1 cm to 1000 cm */
+      if (v >= 3) { el.value = 3; drawSpectrum(); stopSpec(); $('specPlay').innerHTML = '\u21ba Again'; return; }
+      el.value = v; drawSpectrum();
+      spec.raf = requestAnimationFrame(tick);
+    })(last);
+  }
+  function drawSpectrum() {
+    var ps = Math.pow(10, +$('specPsi').value);
+    var Ks = spec.soils.map(function (s) { return S.K(s, -ps); });
+    var order = Ks.map(function (k, i) { return i; }).sort(function (a, b) { return Ks[b] - Ks[a]; });
+    spec.soils.forEach(function (s, i) {
+      var th = S.theta(s, -ps), sat = th / s.ths, k = Ks[i];
+      $('sw' + i).style.height = (sat * 100).toFixed(1) + '%';
+      $('sp' + i).textContent = Math.round(sat * 100) + '% full';
+      $('st' + i).innerHTML = '\u03b8 = ' + fx(th, 2);
+      var w = (Math.log10(Math.max(k, Math.pow(10, KMIN))) - KMIN) / (KMAX - KMIN);
+      $('sb' + i).style.width = Math.max(0, Math.min(1, w)) * 100 + '%';
+      $('sk' + i).innerHTML = 'K = ' + sci(k, 2) + ' cm/h';
+      var r = order.indexOf(i);
+      $('sr' + i).textContent = r === 0 ? 'fastest' : r === order.length - 1 ? 'slowest' : '';
+      $('sr' + i).className = 'rank' + (r === 0 ? ' top' : r === order.length - 1 ? ' bottom' : '');
+    });
+    $('specPsiVal').textContent = psiTxt(ps);
+    $('specPsiKpa').textContent = sci(ps / CM_PER_KPA, 2) + ' kPa';
+    /* the plain-words reading */
+    var sand = 5, clay = 0, fast = spec.soils[order[0]].name, slow = spec.soils[order[order.length - 1]].name;
+    var rSC = Ks[sand] / Ks[clay], say;
+    var satS = S.theta(spec.soils[sand], -ps) / spec.soils[sand].ths, satC = S.theta(spec.soils[clay], -ps) / spec.soils[clay].ths;
+    if (rSC >= 1.05) {
+      say = 'At ' + psiTxt(ps) + ' of suction the sand still passes water fastest, ' + ratioTxt(rSC) + ' faster than the clay. ' +
+        (satS > 0.9 ? 'Every soil is still close to saturated.' : 'But its pores are already ' + Math.round(100 - satS * 100) + '% empty, while the clay is ' + Math.round(satC * 100) + '% full.');
+    } else if (rSC > 1 / 1.05) {
+      say = 'At ' + psiTxt(ps) + ' the sand and the clay conduct about the same. This is the crossing: a little drier and the sand becomes the slower one.';
+    } else {
+      say = 'At ' + psiTxt(ps) + ' the order has flipped. The sand is now ' + ratioTxt(1 / rSC) + ' slower than the clay, because ' + Math.round(100 - satS * 100) +
+        '% of its pores are empty while the clay is still ' + Math.round(satC * 100) + '% full. Fastest here: ' + fast.toLowerCase() + '. Slowest: ' + slow.toLowerCase() + '.';
+    }
+    $('specSay').innerHTML = '<p>' + say + '</p>';
+    var mk = function (y0, y1) { return line('_read', [{ x: ps, y: y0 }, { x: ps, y: y1 }], FAINT, { borderWidth: 1.2, borderDash: [5, 4] }); };
+    var dT = spec.baseT.slice(), dK = spec.baseK.slice();
+    spec.soils.forEach(function (s, i) {
+      dT.push({ label: '_pt', data: [{ x: ps, y: S.theta(s, -ps) }], pointRadius: 4, backgroundColor: '#fff', borderColor: SPEC_COL[i], borderWidth: 2 });
+      if (Ks[i] > 1e-7) dK.push({ label: '_pt', data: [{ x: ps, y: Ks[i] }], pointRadius: 4, backgroundColor: '#fff', borderColor: SPEC_COL[i], borderWidth: 2 });
+    });
+    dT.push(mk(0, 0.5)); dK.push(mk(1e-7, 100));
+    spec.chT.data.datasets = dT; spec.chT.update();
+    spec.chK.data.datasets = dK; spec.chK.update();
+  }
 
   /* =====================================================================
      1. Soil curves
@@ -593,11 +774,11 @@
     }, 30);
   }
 
-  var INIT = { curves: initCurves, barrier: initBarrier, run: initRun };
+  var INIT = { filter: initFilter, spectrum: initSpectrum, curves: initCurves, barrier: initBarrier, run: initRun };
   window.addEventListener('hashchange', function () {
     var h = (location.hash || '').replace('#', ''); if (TABS.indexOf(h) >= 0) showTab(h);
   });
   var start = (location.hash || '').replace('#', '');
-  showTab(TABS.indexOf(start) >= 0 ? start : 'curves');
-  window.__swcc = { run: run, curve: curve, bar: bar, showTab: showTab, loadRun: loadRun, EXAMPLES: EXAMPLES };
+  showTab(TABS.indexOf(start) >= 0 ? start : 'spectrum');
+  window.__swcc = { spec: spec, run: run, curve: curve, bar: bar, showTab: showTab, loadRun: loadRun, EXAMPLES: EXAMPLES };
 })();
