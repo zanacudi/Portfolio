@@ -183,3 +183,67 @@ textarea{font-family:var(--mono); font-size:.82rem; width:100%; padding:7px 9px;
 .story{grid-template-columns:repeat(5,1fr)}
 @media (max-width:1100px){ .story{grid-template-columns:repeat(3,1fr)} }
 @media (max-width:700px){ .story{grid-template-columns:1fr} }
+.contacts{display:flex; flex-direction:column; gap:6px; margin-bottom:6px}
+.contact{text-align:left; border:1px solid var(--line, #dbe2ea); background:#fff; border-radius:10px; padding:8px 10px; cursor:pointer; font:inherit; color:inherit}
+.contact b{display:block; font-size:.9rem}
+.contact span{display:block; font-size:.8rem; color:var(--ink-soft)}
+.contact.isbar span{color:#1a43a8}
+.contact[aria-pressed="true"]{border-color:var(--accent, #2257d6); box-shadow:0 0 0 2px rgba(34,87,214,.18)}
+/* overview map */
+.map{display:grid; grid-template-columns:1fr minmax(210px,.8fr) 1fr; grid-template-areas:"u h s" "b b b"; gap:14px 26px; margin:18px 0 0; position:relative}
+.map-branch.unsat{grid-area:u} .map-branch.sat{grid-area:s} .map-hub{grid-area:h} .map-both{grid-area:b}
+.map-branch,.map-both{display:flex; flex-direction:column; gap:7px}
+.map-both{flex-direction:row; flex-wrap:wrap; gap:8px; align-items:stretch}
+.map-both .map-head{flex:0 0 100%}
+.map-both .app{flex:1 1 220px}
+.map-head{padding:2px 2px 4px}
+.map-head b{display:block; color:#fff; font-size:.95rem}
+.map-head span{display:block; color:#94a3b8; font-size:.8rem; line-height:1.35}
+.unsat .map-head b{color:#93c5fd} .sat .map-head b{color:#fcd34d}
+.app{display:block; position:relative; padding:8px 11px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.11); color:#cbd5e1; text-decoration:none; font-size:.8rem; line-height:1.35}
+a.app:hover{background:rgba(255,255,255,.13); color:#fff}
+.app b{display:block; color:#fff; font-weight:600; font-size:.86rem; padding-right:26px}
+.app i{position:absolute; right:9px; top:8px; width:20px; height:20px; border-radius:50%; background:var(--accent); color:#fff; font-style:normal; font-size:.72rem; font-weight:700; display:grid; place-items:center}
+div.app{border-style:dashed; background:transparent}
+.unsat a.app{border-left:3px solid #60a5fa} .sat a.app{border-left:3px solid #f59e0b}
+.map-hub{display:flex; flex-direction:column; justify-content:center; gap:10px; position:relative}
+.map-hub::before,.map-hub::after{content:""; position:absolute; top:44px; width:26px; border-top:2px solid rgba(255,255,255,.28)}
+.map-hub::before{left:-26px} .map-hub::after{right:-26px}
+.hub{display:block; text-align:center; padding:16px 12px; border-radius:14px; background:rgba(34,87,214,.35); border:1px solid rgba(147,197,253,.5); text-decoration:none}
+.hub b{display:block; color:#fff; font-size:1.02rem}
+.hub span{display:block; color:#cbd5e1; font-size:.82rem; margin-top:2px}
+.hub-start{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; font-size:.78rem; color:#94a3b8}
+.hub-start span{flex:0 0 100%; text-align:center}
+.hub-start a{display:inline-flex; align-items:center; gap:6px; padding:5px 10px 5px 6px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.14); color:#e2e8f0; text-decoration:none; font-size:.8rem}
+.hub-start a i{width:18px; height:18px; border-radius:50%; background:var(--accent); color:#fff; font-style:normal; font-size:.7rem; font-weight:700; display:grid; place-items:center}
+@media (max-width:900px){ .map{grid-template-columns:1fr; grid-template-areas:"h" "u" "s" "b"} .map-hub::before,.map-hub::after{display:none} }
+.tabs{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:10px 11px; font-size:.9rem; white-space:nowrap; flex:0 0 auto}
+.tab .num{margin-right:5px}
+.map-hub::before,.map-hub::after{display:none}
+@media (max-width:560px){ .tab{padding:9px 10px; font-size:.86rem} .tab .num{width:19px; height:19px; margin-right:4px} }
+/* overview mind map */
+.mm{display:grid; grid-template-columns:minmax(0,1fr) 300px; margin:18px 0 0; border-radius:14px; overflow:hidden; background:#fff; color:var(--ink); box-shadow:0 10px 30px rgba(2,8,23,.35)}
+.mm-stage{position:relative; height:560px; background:radial-gradient(circle at 50% 48%, #fbfdff 0%, #eef3f9 70%, #e4ebf4 100%)}
+#mmSvg{width:100%; height:100%; display:block; cursor:grab; touch-action:none; font-family:Inter, system-ui, sans-serif}
+#mmSvg.drag{cursor:grabbing}
+.mm-hit{cursor:pointer; outline:none}
+.mm-hit:focus-visible rect,.mm-hit:focus-visible circle{stroke:#f8b84e; stroke-width:4}
+.mm-leaf{fill:#1e293b; paint-order:stroke; stroke:#fbfdff; stroke-width:3.5px; stroke-linejoin:round}
+.mm-leaf.sel,.mm-hit:hover .mm-leaf{fill:var(--accent); text-decoration:underline}
+.mm-sub{fill:#64748b; paint-order:stroke; stroke:#fbfdff; stroke-width:3px; stroke-linejoin:round}
+.mm-zoom{position:absolute; right:12px; bottom:12px; display:flex; flex-direction:column; gap:6px}
+.mm-zoom button{width:34px; height:34px; padding:0; font-size:17px; font-weight:700; background:#fff; color:var(--ink); border:1px solid var(--line); border-radius:8px; cursor:pointer; box-shadow:0 1px 4px rgba(15,23,42,.12)}
+.mm-zoom button:hover{background:var(--accent-wash)}
+.mm-hint{position:absolute; left:12px; bottom:10px; font-size:.72rem; color:#64748b; background:rgba(255,255,255,.85); padding:3px 8px; border-radius:6px}
+.mm-panel{border-left:1px solid var(--line); padding:18px 18px 20px; overflow:auto; max-height:560px}
+.mm-panel h3{margin:4px 0 2px; font-size:1.15rem; text-transform:none; letter-spacing:0}
+.mm-panel p{font-size:.9rem; color:var(--ink-soft); margin:8px 0}
+.mm-panel .mm-head{font-weight:700; color:var(--ink); margin-top:2px}
+.mm-crumb{font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint)}
+.mm-key{list-style:none; padding:0; margin:10px 0 0; font-size:.85rem; color:var(--ink-soft)}
+.mm-key li{margin:5px 0}
+.mm-key i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px; vertical-align:-1px}
+@media (max-width:900px){ .mm{grid-template-columns:1fr} .mm-stage{height:440px} .mm-panel{border-left:0; border-top:1px solid var(--line); max-height:none} }
+@media (max-width:560px){ .mm-stage{height:400px} .mm-hint{right:56px; font-size:.68rem} }

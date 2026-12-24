@@ -25,14 +25,19 @@
 
 <header class="hero"><div class="wrap">
   <h1>SWCC Studio: how fine and coarse soils hold and pass water</h1>
-  <p>Clay and sand behave in opposite ways. When wet, sand passes water more than a hundred times faster than clay. Dry them a little and the order flips: the sand empties and becomes the slower one, while the clay stays wet and keeps conducting. That flip explains two designs built on a fine soil against a coarse one: the capillary barrier in covers over mine tailings and landfills, and the sand filter that protects an embankment dam. Follow it in five steps.</p>
-  <ol class="story">
-    <li><a href="#spectrum"><b>Fine to coarse.</b> Dry six soils side by side and see which holds water and which passes it.</a></li>
-    <li><a href="#curves"><b>Compare soils.</b> Full curves and parameters for any soils you pick.</a></li>
-    <li><a href="#barrier"><b>Capillary barrier.</b> Silt loam over sand: where the curves cross and how much water is stored.</a></li>
-    <li><a href="#run"><b>Infiltration run.</b> Rain on the layered column. Watch the barrier hold, then give way.</a></li>
-    <li><a href="#filter"><b>Filter design.</b> Size a dam filter that holds the soil back and still drains.</a></li>
-  </ol>
+  <p>Put a fine soil on a coarse one and the contact can do two opposite jobs. While the ground is unsaturated, the coarse soil&rsquo;s large pores are empty and it conducts less than the fine soil, so water is held in the fine layer: a <b>capillary barrier keeps water out</b> of the coarse layer. Once seepage saturates the contact, the coarse soil conducts far more, so water passes freely into it while its pores stay small enough to hold the fine particles back: a <b>filter lets water in</b> but not the soil. The map shows where each job is used, and the seven views below work through it.</p>
+  <div class="mm" id="mm">
+    <div class="mm-stage">
+      <svg id="mmSvg" aria-label="Mind map of where fine and coarse soil contacts are used. Each keyword is a button."></svg>
+      <div class="mm-zoom">
+        <button type="button" id="mmIn" title="Zoom in" aria-label="Zoom in">+</button>
+        <button type="button" id="mmOut" title="Zoom out" aria-label="Zoom out">&minus;</button>
+        <button type="button" id="mmFit" title="Fit the map" aria-label="Fit the map">&#10530;</button>
+      </div>
+      <div class="mm-hint">Drag to pan &middot; scroll, pinch or use + and &minus; to zoom &middot; click a keyword to read it</div>
+    </div>
+    <aside class="mm-panel" id="mmPanel" aria-live="polite"></aside>
+  </div>
 </div></header>
 
 <div class="wrap">
@@ -42,6 +47,8 @@
     <button class="tab" role="tab" id="tab-barrier" aria-controls="p-barrier" aria-selected="false"><span class="num">3</span>Capillary barrier</button>
     <button class="tab" role="tab" id="tab-run" aria-controls="p-run" aria-selected="false"><span class="num">4</span>Infiltration run</button>
     <button class="tab" role="tab" id="tab-filter" aria-controls="p-filter" aria-selected="false"><span class="num">5</span>Filter design</button>
+    <button class="tab" role="tab" id="tab-oxygen" aria-controls="p-oxygen" aria-selected="false"><span class="num">6</span>Mine waste cover</button>
+    <button class="tab" role="tab" id="tab-break" aria-controls="p-break" aria-selected="false"><span class="num">7</span>Capillary break</button>
   </nav>
 
   <!-- ============================ 1. FINE TO COARSE ============================ -->
@@ -132,21 +139,21 @@
 
   <!-- ============================ 2. CAPILLARY BARRIER ============================ -->
   <section class="panel hide" id="p-barrier" role="tabpanel" aria-labelledby="tab-barrier">
-    <p class="lead">Put the sand under the silt loam and water stops at the contact, even though the coarse layer is far more permeable when saturated. It stays stopped while the suction at the contact is higher than the suction where the two conductivity curves cross.</p>
+    <p class="lead"><b>The first job: keep water out of the coarse layer.</b> Put the sand under the silt loam and water stops at the contact, even though the coarse layer is far more permeable when saturated. It stays stopped while the suction at the contact is higher than the suction where the two conductivity curves cross. Add layers to build a full cover, such as loam topsoil over silt loam over sand, and every contact is checked.</p>
     <div class="grid">
       <div>
         <div class="card">
-          <h3>Layers</h3>
-          <label class="f" for="bUpper">Upper layer (fine)</label>
-          <div class="row"><span class="dot" style="flex:0 0 12px;background:var(--accent)"></span><select id="bUpper"></select></div>
-          <label class="f" for="bLower">Lower layer (coarse)</label>
-          <div class="row"><span class="dot" style="flex:0 0 12px;background:var(--amber)"></span><select id="bLower"></select></div>
-          <label class="f" for="bThick">Thickness of the fine layer (cm)</label>
-          <input type="number" id="bThick" min="1" max="1000" step="1" value="30">
-          <label class="f" for="bPsi0">Suction in the fine layer before wetting (cm)</label>
+          <h3>Layers, top to bottom</h3>
+          <div class="hint" style="margin:-2px 0 8px">Soil and thickness (cm). A barrier needs a finer soil over a coarser one.</div>
+          <div id="bLayers"></div>
+          <button class="btn small" id="bAddLayer">+ Add a layer</button>
+          <h3 style="margin-top:16px">Contacts</h3>
+          <div class="hint" style="margin:-2px 0 8px">Pick a contact to see its curves and storage.</div>
+          <div id="bContacts" class="contacts" role="group" aria-label="Contacts"></div>
+          <label class="f" for="bPsi0">Suction in the soil before wetting (cm)</label>
           <input type="number" id="bPsi0" min="1" max="100000" step="1" value="150">
-          <div class="btns"><button class="btn primary" id="bToRun">Run this barrier &rarr;</button></div>
-          <p class="hint">Opens it in the infiltration run with steady rain, so you can watch the contact suction fall to the crossover and the water break through.</p>
+          <div class="btns"><button class="btn primary" id="bToRun">Run this cover &rarr;</button></div>
+          <p class="hint">Opens these layers in the infiltration run with steady rain, so you can watch the contact suction fall to the crossover and the water break through.</p>
         </div>
       </div>
       <div>
@@ -172,7 +179,7 @@
 
   <!-- ============================ 3. INFILTRATION RUN ============================ -->
   <section class="panel hide" id="p-run" role="tabpanel" aria-labelledby="tab-run">
-    <p class="lead">A one-dimensional column solved with Richards&rsquo; equation. It opens on the barrier example: 30 cm of silt loam over 20 cm of sand, with steady rain of 2 mm/h on a dry start. Build up to three layers, choose rain or ponding at the top, and run it. The column drains freely at the base unless you change that under advanced settings.</p>
+    <p class="lead">A one-dimensional column solved with Richards&rsquo; equation. It opens on the barrier example: 30 cm of silt loam over 20 cm of sand, with steady rain of 2 mm/h on a dry start. Build up to five layers, choose rain or ponding at the top, and run it. The column drains freely at the base unless you change that under advanced settings.</p>
     <div class="grid">
       <div>
         <div class="card">
@@ -181,6 +188,7 @@
             <option value="barrier">Capillary barrier: silt loam over sand</option>
             <option value="loam">Ponded water on a single loam</option>
             <option value="perched">Sand over clay loam: water perches</option>
+            <option value="own" hidden>Your own layers</option>
           </select>
 
           <h3 style="margin-top:16px">Layers, top to bottom</h3>
@@ -257,7 +265,7 @@
 
   <!-- ============================ 5. FILTER DESIGN ============================ -->
   <section class="panel hide" id="p-filter" role="tabpanel" aria-labelledby="tab-filter">
-    <p class="lead">A filter is the coarser zone that lets seepage leave a dam&rsquo;s fine soil without carrying the soil with it. It has two jobs that pull in opposite directions: its pores must be small enough to stop the base soil&rsquo;s particles, and large enough to pass water freely. This view follows the gradation design procedure in the NRCS National Engineering Handbook, Part 633, Chapter 26 (2017), which the ASDSO Dam Safety Toolbox gives as its filter design reference.</p>
+    <p class="lead"><b>The opposite job: let water into the coarse layer, but not the soil.</b> A filter is the coarser zone that lets seepage leave a dam&rsquo;s fine soil without carrying the soil with it. It has two jobs that pull in opposite directions: its pores must be small enough to stop the base soil&rsquo;s particles, and large enough to pass water freely. This view follows the gradation design procedure in the NRCS National Engineering Handbook, Part 633, Chapter 26 (2017), which the ASDSO Dam Safety Toolbox gives as its filter design reference.</p>
     <div class="grid">
       <div>
         <div class="card">
@@ -289,8 +297,85 @@
         <div class="card">
           <h2>The steps, for this soil</h2>
           <ol class="notice" id="fSteps"></ol>
-          <div class="callout blue"><p><b>The same contact as the capillary barrier.</b> A filter is coarser than the soil it protects, so it is a fine-over-coarse contact like the cover in step 3. While the base soil is unsaturated, the filter conducts less than the soil and water stays in the soil. Water enters the filter only once the soil at the contact is close to saturated, which is the seepage condition the filter is designed for.</p></div>
+          <div class="callout blue"><p><b>The same contact as the capillary barrier, doing the opposite job.</b> A filter is coarser than the soil it protects, so it is a fine-over-coarse contact like the cover in step 3. While the base soil is unsaturated, the filter conducts less than the soil and water stays in the soil. Water enters the filter only once the soil at the contact is close to saturated, which is the seepage condition the filter is designed for.</p></div>
           <p class="hint">Not covered here: dispersive soils, gap-graded and broadly graded soils, and the checks for drain capacity and collector pipes. Chapter 26 gives the extra criteria for those.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 6. MINE WASTE COVER ============================ -->
+  <section class="panel hide" id="p-oxygen" role="tabpanel" aria-labelledby="tab-oxygen">
+    <p class="lead"><b>The barrier used to keep water in.</b> Sulfide mine waste makes acid drainage when oxygen reaches it, and oxygen moves through water about seven thousand times more slowly than through air. A cover with capillary barrier effects puts a fine moisture-retaining layer on a coarse sand layer. The sand stops pulling water out of the fine layer once its own large pores empty, so the fine layer stays close to saturation and holds the oxygen back.</p>
+    <div class="grid">
+      <div>
+        <div class="card">
+          <label class="f" for="oFine" style="margin-top:0">Moisture-retaining layer (fine)</label>
+          <select id="oFine"></select>
+          <label class="f" for="oThick">Its thickness (cm)</label>
+          <input type="number" id="oThick" min="10" max="300" step="5" value="60">
+          <label class="f" for="oCoarse">Layer under it (coarse)</label>
+          <select id="oCoarse"></select>
+          <label class="f" for="oDays">Days of drainage with no rain</label>
+          <input type="number" id="oDays" min="1" max="365" step="1" value="30">
+          <p class="hint">The cover starts saturated and drains freely at its base. Evaporation is left out; real covers add a coarse top layer to limit it.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="tiles" id="oTiles"></div>
+          <div id="oSay"></div>
+        </div>
+        <div class="card">
+          <div class="charts">
+            <div>
+              <div class="chart"><canvas id="cOxSr"></canvas></div>
+              <p class="cap"><b>How full the fine layer stays.</b> Degree of saturation down the fine layer after drainage, with the coarse layer under it and without. The dashed line is 85%, near where oxygen starts to move quickly.</p>
+            </div>
+            <div>
+              <div class="chart"><canvas id="cOxDe"></canvas></div>
+              <p class="cap"><b>Why a wet layer stops oxygen.</b> The oxygen diffusion coefficient of the fine soil against its degree of saturation. It drops several hundred times between 85% saturation and full saturation, as the last air-filled pores close.</p>
+            </div>
+          </div>
+        </div>
+        <p class="hint">Not covered here: oxygen used up by the waste and within the cover, evaporation, and slope, which drains the high side of a sloped cover first.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 7. CAPILLARY BREAK ============================ -->
+  <section class="panel hide" id="p-break" role="tabpanel" aria-labelledby="tab-break">
+    <p class="lead"><b>The barrier turned upside down: stopping water that rises.</b> Under a floor slab or a pavement, capillary pull lifts water from the water table through a fine subgrade. That water dampens floors and feeds the ice lenses that heave frozen pavements. A layer of clean sand or gravel between them cuts the supply: suction empties its large pores, and once they are empty it can barely pass water.</p>
+    <div class="grid">
+      <div>
+        <div class="card">
+          <label class="f" for="kSub" style="margin-top:0">Subgrade (fine)</label>
+          <select id="kSub"></select>
+          <label class="f" for="kDepth">Depth from the slab to the water table (cm)</label>
+          <input type="number" id="kDepth" min="20" max="500" step="5" value="100">
+          <label class="f" for="kBreak">Capillary break layer under the slab</label>
+          <select id="kBreak"></select>
+          <label class="f" for="kThick">Its thickness (cm)</label>
+          <input type="number" id="kThick" min="1" max="100" step="1" value="15">
+          <p class="hint">Steady flow with no rain. The underside of the slab dries the soil to 1,000 m of suction (relative humidity about 93%); the answer barely changes with that value.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="tiles" id="kTiles"></div>
+          <div id="kSay"></div>
+        </div>
+        <div class="card">
+          <div class="charts">
+            <div>
+              <div class="chart"><canvas id="cBrkProf"></canvas></div>
+              <p class="cap"><b>Water content above the water table</b> while the most water the table can supply rises to the slab, with the break layer and without it. The break layer stays nearly dry.</p>
+            </div>
+            <div>
+              <div class="chart"><canvas id="cBrkDepth"></canvas></div>
+              <p class="cap"><b>How much water rises</b> for other depths to the water table, on a log scale. A deeper water table helps, but the break layer helps far more.</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -311,13 +396,18 @@
       <p><b>The barrier numbers</b> come straight from the curves. The crossover is where the two K(&psi;) curves meet. The water held at breakthrough integrates the fine soil&rsquo;s &theta; over a hydrostatic profile whose base sits at the crossover suction, which is the limit for slow infiltration. A transient run adds two refinements you can watch on the run tab: a little water soaks into the dry coarse layer early, while the contact suction is still above the crossover, and under steady rain the contact settles at the suction where the coarse soil&rsquo;s K equals the rain rate, which lies below the crossover whenever the rain is faster than the crossover K.</p>
       <p><b>Verify the solver</b> (under advanced settings on the run tab) checks three cases with known answers: a column at hydrostatic equilibrium over a water table, steady unit-gradient drainage, and steady flow through a barrier, where the contact suction must equal the suction at which the coarse soil&rsquo;s K equals the flux.</p>
       <p><b>Filter design</b> follows the NRCS Chapter 26 procedure (2017). Gradations are interpolated on log size. A base soil with gravel is regraded on the No. 4 sieve (4.75 mm) unless it has less than 15% fines. The percent passing the No. 200 sieve (0.075 mm) after regrading sets the category: above 85% is category 1, 40 to 85% category 2, 15 to 39% category 3, and below 15% category 4. The largest filter D15 is 9 &times; d85 (not below 0.2 mm) for category 1, 0.7 mm for category 2, [(40 &minus; A)/(40 &minus; 15)] &times; (4 &times; d85 &minus; 0.7 mm) + 0.7 mm for category 3, and 4 &times; d85 for category 4, with d85 and A taken from the regraded curve. The smallest D15 is the larger of 0.1 mm and one fifth of the largest. The smallest D60 equals the largest D15, and the largest D60 is five times the smallest. Fines are limited to 5%, the largest particle to 2 in, and D90 by the segregation table for a preliminary D10 of the smallest D15 divided by 1.2.</p>
+      <p><b>The mine waste cover</b> runs the same solver: the column starts saturated, gets no rain and drains freely at its base for the days you choose, once with the coarse layer under the fine one and once with the fine soil carried down instead. Oxygen diffusion in each node follows the Millington and Quirk (1961) form used for covers by Aachib et al. (2004), D<sub>e</sub> = (D<sub>a</sub> &theta;<sub>a</sub><sup>3.3</sup> + H D<sub>w</sub> &theta;<sub>w</sub><sup>3.3</sup>) / n<sup>2</sup>, with D<sub>a</sub> = 1.8 &times; 10<sup>&minus;5</sup> m&sup2;/s in air, D<sub>w</sub> = 2.5 &times; 10<sup>&minus;9</sup> m&sup2;/s in water, H = 0.03 and n = &theta;<sub>s</sub>. The layer&rsquo;s D<sub>e</sub> is the series (harmonic) average over its nodes, and the flux is the steady value D<sub>e</sub> C<sub>0</sub>/L for air at C<sub>0</sub> = 8.7 mol/m&sup3; above and none below, with no oxygen used up inside the cover.</p>
+      <p><b>The capillary break</b> uses the steady upward flow solution of Gardner (1958). For an upward flux q, suction rises with height as d&psi;/dz = 1 + q/K(&psi;), so the height needed to reach a given suction is the integral of d&psi;/(1 + q/K). The studio integrates that through the subgrade and then the break layer, and finds the q at which the column reaches the drying suction under the slab, 10<sup>5</sup> cm (relative humidity about 93%), exactly at the slab. Any larger flux would need a taller column, so this q is the most water the water table can supply.</p>
       <ul class="refs">
+        <li>Aachib, M., Mbonimpa, M., and Aubertin, M. (2004). Measurement and prediction of the oxygen diffusion coefficient in unsaturated media, with applications to soil covers. <i>Water, Air, and Soil Pollution</i>, 156, 163&ndash;193.</li>
         <li>ASDSO (2023). Filter Design. <i>ASDSO Dam Safety Toolbox</i>, Association of State Dam Safety Officials, revised July 28, 2023. <a href="https://damtoolbox.org/wiki/Filter_Design">damtoolbox.org/wiki/Filter_Design</a></li>
         <li>Carsel, R.F., and Parrish, R.S. (1988). Developing joint probability distributions of soil water retention characteristics. <i>Water Resources Research</i>, 24(5), 755&ndash;769.</li>
         <li>Celia, M.A., Bouloutas, E.T., and Zarba, R.L. (1990). A general mass-conservative numerical solution for the unsaturated flow equation. <i>Water Resources Research</i>, 26(7), 1483&ndash;1496.</li>
         <li>FEMA (2011). <i>Filters for Embankment Dams: Best Practices for Design and Construction</i>. Federal Emergency Management Agency, Washington, DC.</li>
+        <li>Gardner, W.R. (1958). Some steady-state solutions of the unsaturated moisture flow equation with application to evaporation from a water table. <i>Soil Science</i>, 85(4).</li>
         <li>Ippisch, O., Vogel, H.-J., and Bastian, P. (2006). Validity limits for the van Genuchten&ndash;Mualem model and implications for parameter estimation and numerical simulation. <i>Advances in Water Resources</i>, 29(12), 1780&ndash;1789.</li>
         <li>Khire, M.V., Benson, C.H., and Bosscher, P.J. (2000). Capillary barriers: design variables and water balance. <i>Journal of Geotechnical and Geoenvironmental Engineering</i>, 126(8), 695&ndash;708.</li>
+        <li>Millington, R.J., and Quirk, J.P. (1961). Permeability of porous solids. <i>Transactions of the Faraday Society</i>, 57, 1200&ndash;1207.</li>
         <li>Mualem, Y. (1976). A new model for predicting the hydraulic conductivity of unsaturated porous media. <i>Water Resources Research</i>, 12(3), 513&ndash;522.</li>
         <li>NRCS (2017). Chapter 26, Gradation design of sand and gravel filters. <i>National Engineering Handbook, Part 633</i>, 210-633-H, Amendment 61. USDA Natural Resources Conservation Service.</li>
         <li>Stormont, J.C., and Anderson, C.E. (1999). Capillary barrier effect from underlying coarser soil layer. <i>Journal of Geotechnical and Geoenvironmental Engineering</i>, 125(8), 641&ndash;648.</li>

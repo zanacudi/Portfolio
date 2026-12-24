@@ -120,7 +120,7 @@
   function mkChart(id, cfg) { return new Chart($(id).getContext('2d'), cfg); }
 
   /* ---------------- tabs ---------------- */
-  var TABS = ['spectrum', 'curves', 'barrier', 'run', 'filter'];
+  var TABS = ['spectrum', 'curves', 'barrier', 'run', 'filter', 'oxygen', 'break'];
   var shown = {};
   function showTab(name) {
     TABS.forEach(function (t) {
@@ -400,31 +400,97 @@
   /* =====================================================================
      2. Capillary barrier
      ===================================================================== */
-  var bar = { chK: null, chS: null };
+  var bar = { chK: null, chS: null, layers: [{ key: 'silt_loam', thick: 30 }, { key: 'sand', thick: 20 }], sel: 0, auto: true };
+  var B_MAX = 5;
+  /* what a contact does: barrier (with crossover), impeding, passes, or same soil */
+  function contactKind(U, L) {
+    if (U.key === L.key) return { kind: 'same' };
+    var cr = S.crossover(U, L);
+    if (cr && cr.psi > 0.05) return { kind: 'barrier', cr: cr };
+    return { kind: S.K(L, -0.01) > S.K(U, -0.01) ? 'passes' : 'impedes' };
+  }
+  function firstBarrier(layers) {
+    for (var i = 0; i < layers.length - 1; i++)
+      if (contactKind(S.preset(layers[i].key), S.preset(layers[i + 1].key)).kind === 'barrier') return i;
+    return 0;
+  }
+  function renderBarrierLayers() {
+    var L = bar.layers, box = $('bLayers');
+    box.innerHTML = L.map(function (ly, i) {
+      return '<div class="soil-row"><span class="dot" style="background:' + S.SOILS[ly.key].color + '"></span>' +
+        '<select data-i="' + i + '" aria-label="Layer ' + (i + 1) + ' soil">' + soilOptions(ly.key) + '</select>' +
+        '<input type="number" data-t="' + i + '" min="1" max="1000" step="1" value="' + ly.thick + '" aria-label="Layer ' + (i + 1) + ' thickness (cm)">' +
+        (L.length > 2 ? '<button class="btn icon" data-rm="' + i + '" title="Remove layer" aria-label="Remove layer ' + (i + 1) + '">\u00d7</button>' : '<span></span>') + '</div>';
+    }).join('');
+    box.querySelectorAll('select').forEach(function (el) {
+      el.addEventListener('change', function () { bar.layers[+el.dataset.i].key = el.value; if (bar.auto) bar.sel = firstBarrier(bar.layers); renderBarrierLayers(); drawBarrier(); });
+    });
+    box.querySelectorAll('input').forEach(function (el) {
+      el.addEventListener('input', function () { bar.layers[+el.dataset.t].thick = clampNum(el, 1, 1000, 20); drawBarrier(); });
+    });
+    box.querySelectorAll('[data-rm]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        bar.layers.splice(+el.dataset.rm, 1);
+        bar.sel = bar.auto ? firstBarrier(bar.layers) : Math.min(bar.sel, bar.layers.length - 2);
+        renderBarrierLayers(); drawBarrier();
+      });
+    });
+    $('bAddLayer').disabled = L.length >= B_MAX;
+  }
+  function renderContacts() {
+    var L = bar.layers, h = '';
+    for (var i = 0; i < L.length - 1; i++) {
+      var U = S.preset(L[i].key), Lo = S.preset(L[i + 1].key), ck = contactKind(U, Lo);
+      var what = ck.kind === 'barrier' ? 'capillary barrier, crossover ' + psiTxt(ck.cr.psi)
+        : ck.kind === 'impedes' ? 'impeding layer, water can perch' : ck.kind === 'passes' ? 'no barrier, water passes' : 'same soil, no contact effect';
+      h += '<button class="contact' + (ck.kind === 'barrier' ? ' isbar' : '') + '" data-c="' + i + '" aria-pressed="' + (i === bar.sel ? 'true' : 'false') + '">' +
+        '<b>' + esc(U.name) + ' over ' + esc(Lo.name.toLowerCase()) + '</b><span>' + what + '</span></button>';
+    }
+    var box = $('bContacts'); box.innerHTML = h;
+    box.querySelectorAll('[data-c]').forEach(function (el) {
+      el.addEventListener('click', function () { bar.sel = +el.dataset.c; bar.auto = false; drawBarrier(); });
+    });
+  }
   function initBarrier() {
-    $('bUpper').innerHTML = soilOptions('silt_loam');
-    $('bLower').innerHTML = soilOptions('sand');
     bar.chK = mkChart('cBarrierK', { type: 'scatter', data: { datasets: [] }, options: {
       scales: { x: axis('logarithmic', 'Suction |\u03c8| (cm)', 1, 1000), y: axis('logarithmic', 'Hydraulic conductivity K (cm/h)', 1e-7, 100) },
       plugins: { legend: legend(), regions: { list: [] } } } });
     bar.chS = mkChart('cBarrierStore', { type: 'scatter', data: { datasets: [] }, options: {
-      scales: { x: axis('linear', 'Volumetric water content \u03b8 of the fine layer', 0, 0.5), y: axis('linear', 'Height above the contact (cm)', 0, 30) },
+      scales: { x: axis('linear', 'Volumetric water content \u03b8 of the layer above the contact', 0, 0.5), y: axis('linear', 'Height above the contact (cm)', 0, 30) },
       plugins: { legend: legend(), fillBetween: {} } } });
-    ['bUpper', 'bLower', 'bThick', 'bPsi0'].forEach(function (id) { $(id).addEventListener('change', drawBarrier); $(id).addEventListener('input', drawBarrier); });
-    $('bToRun').addEventListener('click', function () {
-      var U = $('bUpper').value, L = $('bLower').value, D = clampNum($('bThick'), 1, 1000, 30);
-      var up = S.preset(U), cr = S.crossover(up, S.preset(L));
-      var q = cr ? +(Math.min(0.6 * up.Ks, Math.max(cr.K * 2, 0.02))).toPrecision(2) : +(0.4 * up.Ks).toPrecision(2);
-      showTab('run');
-      loadRun({ layers: [{ key: U, thick: D }, { key: L, thick: 20 }], top: 'rain', val: q, psi0: clampNum($('bPsi0'), 1, 1e5, 150), tEnd: 0 });
+    $('bAddLayer').addEventListener('click', function () {
+      if (bar.layers.length >= B_MAX) return;
+      // add a coarser soil under the bottom layer when there is one, else loam on top
+      var last = bar.layers[bar.layers.length - 1].key, idx = S.ORDER.indexOf(last);
+      var under = { clay: 'sandy_loam', silty_clay: 'sandy_loam', sandy_clay: 'loamy_sand', silty_clay_loam: 'loamy_sand', clay_loam: 'loamy_sand',
+        sandy_clay_loam: 'sand', silt: 'sand', silt_loam: 'sand', loam: 'sand', sandy_loam: 'sand', loamy_sand: 'sand' }[last];
+      if (under) bar.layers.push({ key: under, thick: 20 });
+      else {
+        var topKey = bar.layers[0].key;
+        bar.layers.unshift({ key: ['loam', 'sandy_loam', 'silt_loam'].filter(function (k) { return k !== topKey; })[0], thick: 15 });
+      }
+      void idx;
+      if (bar.auto) bar.sel = firstBarrier(bar.layers);
+      renderBarrierLayers(); drawBarrier();
     });
+    ['bPsi0'].forEach(function (id) { $(id).addEventListener('change', drawBarrier); $(id).addEventListener('input', drawBarrier); });
+    $('bToRun').addEventListener('click', function () {
+      var i = bar.sel, up = S.preset(bar.layers[i].key), top = S.preset(bar.layers[0].key);
+      var cr = S.crossover(up, S.preset(bar.layers[i + 1].key));
+      var q = cr ? +(Math.min(0.6 * Math.min(up.Ks, top.Ks), Math.max(cr.K * 2, 0.02))).toPrecision(2) : +(0.4 * Math.min(up.Ks, top.Ks)).toPrecision(2);
+      showTab('run');
+      loadRun({ layers: bar.layers.map(function (l) { return { key: l.key, thick: l.thick }; }), top: 'rain', val: q, psi0: clampNum($('bPsi0'), 1, 1e5, 150), tEnd: 0 });
+    });
+    renderBarrierLayers();
     drawBarrier();
   }
   function clampNum(el, lo, hi, dflt) { var v = parseFloat(el.value); if (!isFinite(v)) return dflt; return Math.min(hi, Math.max(lo, v)); }
   function drawBarrier() {
-    var U = S.preset($('bUpper').value), L = S.preset($('bLower').value);
-    var D = clampNum($('bThick'), 1, 1000, 30), psi0 = clampNum($('bPsi0'), 1, 1e5, 150);
-    var cr = (U.key === L.key) ? null : S.crossover(U, L);
+    if (bar.sel > bar.layers.length - 2) bar.sel = bar.layers.length - 2;
+    renderContacts();
+    var U = S.preset(bar.layers[bar.sel].key), L = S.preset(bar.layers[bar.sel + 1].key);
+    var D = bar.layers[bar.sel].thick, psi0 = clampNum($('bPsi0'), 1, 1e5, 150);
+    var cr = contactKind(U, L).cr || null;
     var lowerFirst = S.K(L, -0.01) > S.K(U, -0.01);
     var P = logspace(0, 3, 240);
     var ds = [
@@ -448,7 +514,7 @@
       var held = S.storedAbove(U, D, cr.psi), before = D * S.theta(U, -psi0), room = held - before;
       tiles.push(tile('Crossover suction', psiTxt(cr.psi), sci(cr.psi / CM_PER_KPA, 2) + ' kPa', true));
       tiles.push(tile('K at the crossover', sci(cr.K, 2) + ' cm/h', 'both soils equal'));
-      tiles.push(tile('Water held at breakthrough', fx(held * 10, 0) + ' mm', 'in ' + fx(D, 0) + ' cm of ' + U.name.toLowerCase()));
+      tiles.push(tile('Water held at breakthrough', fx(held * 10, 0) + ' mm', 'in the ' + fx(D, 0) + ' cm of ' + U.name.toLowerCase() + ' above it'));
       tiles.push(room > 0 ? tile('Room to take in', fx(room * 10, 0) + ' mm', 'from ' + psiTxt(psi0) + ' suction')
                           : tile('Room to take in', '0 mm', 'already wetter than breakthrough'));
       calls.push('<div class="callout blue"><p>Water reaching the contact is held in the ' + esc(U.name.toLowerCase()) + ' while the suction there stays above about <b>' + psiTxt(cr.psi) +
@@ -546,7 +612,7 @@
     box.querySelectorAll('[data-rm]').forEach(function (el) {
       el.addEventListener('click', function () { var c = readCfg(); c.layers.splice(+el.dataset.rm, 1); loadRun(c, true); });
     });
-    $('addRunLayer').disabled = layers.length >= 3;
+    $('addRunLayer').disabled = layers.length >= 5;
   }
   function readCfg() {
     var layers = [];
@@ -568,7 +634,7 @@
       if (c.tEnd) $('tEnd').value = c.tEnd;
       else $('tEnd').value = suggestTEnd(c);
       var ex = Object.keys(EXAMPLES).filter(function (k) { return EXAMPLES[k] === c; })[0];
-      if (ex) $('rExample').value = ex;
+      $('rExample').value = ex || 'own';
     } else renderRunLayers(c.layers);
     resetRun();
   }
@@ -591,14 +657,14 @@
       for (var i = 0; i <= run.col.N; i++) run.col.h[i] = Math.max(-(Ld - run.col.z[i]), -c.psi0);
       run.col.S0 = run.col.storage();
     }
-    run.cross = null;
-    if (layers.length > 1) {
-      var cr = S.crossover(layers[0].soil, layers[1].soil);
-      if (cr && cr.psi > 0.05) run.cross = cr;
+    run.cross = null; run.w = 0;
+    for (var w = 0; w < layers.length - 1; w++) {   // watch the first contact that is a capillary barrier
+      var cr = S.crossover(layers[w].soil, layers[w + 1].soil);
+      if (cr && cr.psi > 0.05) { run.cross = cr; run.w = w; break; }
     }
     run.hist = { t: [], qin: [], qout: [], qc: [], psic: [] };
     run.ghosts = []; run.nextGhost = c.tEnd / 8; run.events = {};
-    run.psiC0 = layers.length > 1 ? -run.col.h[run.col.contacts[0].node] : 0;
+    run.psiC0 = layers.length > 1 ? -run.col.h[run.col.contacts[run.w].node] : 0;
     run.initial = snapshot();
     record(true);
     $('topHint').textContent = c.top === 'rain'
@@ -617,7 +683,7 @@
     if (!force && H.t.length && col.t - H.t[H.t.length - 1] < c.tEnd / 700) return;
     H.t.push(col.t); H.qin.push(col.qIn); H.qout.push(col.qOut);
     if (col.contacts.length) {
-      var n = col.contacts[0].node;
+      var n = col.contacts[run.w].node;
       H.qc.push(Math.max(col.fluxBelow(n), 0)); H.psic.push(Math.max(-col.h[n], 0.5));
     }
   }
@@ -626,7 +692,7 @@
     var qRef = c.top === 'rain' ? c.val : Math.max(col.qIn, 1e-9);
     if (col.ponded && !E.pond) E.pond = { t: t };
     if (col.contacts.length) {
-      var n = col.contacts[0].node, psiC = -col.h[n];
+      var n = col.contacts[run.w].node, psiC = -col.h[n];
       if (!E.front && psiC < 0.8 * run.psiC0) E.front = { t: t };
       var qc = col.fluxBelow(n);
       if (run.cross && !E.bt && qc >= 0.1 * qRef && t > 1e-3) E.bt = { t: t, psi: psiC };
@@ -635,7 +701,7 @@
     }
     if (!E.out && col.qOut >= 0.1 * qRef && t > 1e-3) E.out = { t: t };
     if (E.out && !E.steady && Math.abs(col.qOut - col.qIn) < 0.01 * Math.max(col.qIn, 1e-9))
-      E.steady = { t: t, psi: col.contacts.length ? -col.h[col.contacts[0].node] : null };
+      E.steady = { t: t, psi: col.contacts.length ? -col.h[col.contacts[run.w].node] : null };
   }
   function toggleRun() { if (run.running) stopRun(); else startRun(); }
   function startRun() {
@@ -712,7 +778,7 @@
     var ds = [line('Into the top', P(H.qin), SLOT[0]), line('Out at the base', P(H.qout), SLOT[2])];
     var has2 = col.contacts.length > 0;
     if (has2) {
-      ds.push(line('Through the first contact', P(H.qc), SLOT[1], { borderWidth: 1.8 }));
+      ds.push(line(col.contacts.length > 1 ? 'Through the watched contact' : 'Through the contact', P(H.qc), SLOT[1], { borderWidth: 1.8 }));
       ds.push(line('Suction at the contact', P(H.psic), '#64748b', { yAxisID: 'y2', borderDash: [6, 4], borderWidth: 1.8 }));
       if (run.cross) ds.push(line('Crossover suction', [{ x: 0, y: run.cross.psi }, { x: c.tEnd, y: run.cross.psi }], INK, { yAxisID: 'y2', borderWidth: 1, borderDash: [2, 3] }));
     }
@@ -725,7 +791,7 @@
     ch.options.scales.y2.min = 0.5; ch.options.scales.y2.max = Math.pow(10, Math.ceil(Math.log10(pmax * 1.01)));
     ch.update();
     $('timeCap').textContent = has2
-      ? 'Rates on the left axis. The dashed grey line is the suction at the first contact (right axis)' + (run.cross ? '; the dotted line is the crossover suction, ' + psiTxt(run.cross.psi) + '.' : '.')
+      ? 'Rates on the left axis. The dashed grey line is the suction at the ' + (col.contacts.length > 1 ? (run.cross ? 'first capillary barrier contact, ' : 'first contact, ') + col.layers[run.w].soil.name.toLowerCase() + ' over ' + col.layers[run.w + 1].soil.name.toLowerCase() : 'contact') + ' (right axis)' + (run.cross ? '; the dotted line is the crossover suction, ' + psiTxt(run.cross.psi) + '.' : '.')
       : 'Water entering at the top and leaving at the base.';
   }
   function niceMax(v) {
@@ -744,22 +810,22 @@
     $('runTiles').innerHTML = t.join('');
     var E = run.events, li = [];
     var names = col.layers.map(function (L) { return L.soil.name.toLowerCase(); });
-    if (E.front) li.push(['Wetting front reaches the contact', E.front.t]);
-    if (E.bt) li.push(['A little water starts entering the ' + names[1] + ' (contact suction ' + psiTxt(E.bt.psi) + ')', E.bt.t]);
-    if (E.half) li.push(['Half the ' + (c.top === 'rain' ? 'rain' : 'inflow') + ' is passing into the ' + names[1] + ' (contact suction ' + psiTxt(E.half.psi) + (run.cross ? '; crossover ' + psiTxt(run.cross.psi) : '') + ')', E.half.t]);
+    if (E.front) li.push(['Wetting front reaches the ' + (col.contacts.length > 1 ? names[run.w] + ' / ' + names[run.w + 1] + ' ' : '') + 'contact', E.front.t]);
+    if (E.bt) li.push(['A little water starts entering the ' + names[run.w + 1] + ' (contact suction ' + psiTxt(E.bt.psi) + ')', E.bt.t]);
+    if (E.half) li.push(['Half the ' + (c.top === 'rain' ? 'rain' : 'inflow') + ' is passing into the ' + names[run.w + 1] + ' (contact suction ' + psiTxt(E.half.psi) + (run.cross ? '; crossover ' + psiTxt(run.cross.psi) : '') + ')', E.half.t]);
     if (E.perch) li.push(['Water perches: the contact saturates', E.perch.t]);
     if (E.pond) li.push(['Rain outpaces the surface; ponding and runoff begin', E.pond.t]);
     if (E.out) li.push(['Outflow at the base begins', E.out.t]);
     if (E.steady) {
       var sTxt = 'Outflow matches inflow (steady state)';
       if (E.steady.psi !== null && E.steady.psi > 0.05 && run.cross)
-        sTxt += '; the contact settles at ' + psiTxt(E.steady.psi) + ', where the ' + names[1] + ' carries the full ' + (c.top === 'rain' ? 'rain rate' : 'flow');
+        sTxt += '; the contact settles at ' + psiTxt(E.steady.psi) + ', where the ' + names[run.w + 1] + ' carries the full ' + (c.top === 'rain' ? 'rain rate' : 'flow');
       li.push([sTxt, E.steady.t]);
     }
     li.sort(function (a, b) { return a[1] - b[1]; });
     $('runEvents').innerHTML = li.length
       ? li.map(function (x) { return '<li class="done"><b>' + fx(x[1], 1) + ' h</b> &nbsp;' + x[0] + '</li>'; }).join('')
-      : '<li>' + (col.t > 0 ? 'Nothing has reached the first contact or the base yet.' : 'Press Run to start. Milestones appear here as they happen.') + '</li>';
+      : '<li>' + (col.t > 0 ? 'Nothing has reached the watched contact or the base yet.' : 'Press Run to start. Milestones appear here as they happen.') + '</li>';
   }
   function verify() {
     var out = $('verifyOut');
@@ -774,11 +840,387 @@
     }, 30);
   }
 
-  var INIT = { filter: initFilter, spectrum: initSpectrum, curves: initCurves, barrier: initBarrier, run: initRun };
+
+  /* =====================================================================
+     6. Mine waste cover: a capillary barrier that keeps the fine layer wet
+     ===================================================================== */
+  var OX = { Da: 1.8e-5, Dw: 2.5e-9, H: 0.03, C0: 8.7, YR: 3.156e7 };
+  function oxDe(s, thw) {   // m2/s, Millington-Quirk form (Aachib et al. 2004)
+    var n = s.ths, tha = Math.max(n - thw, 0);
+    return (OX.Da * Math.pow(tha, 3.3) + OX.H * OX.Dw * Math.pow(Math.max(thw, 0), 3.3)) / (n * n);
+  }
+  var oxy = { chS: null, chD: null, timer: 0 };
+  function initOxygen() {
+    $('oFine').innerHTML = soilOptions('silty_clay_loam');
+    $('oCoarse').innerHTML = soilOptions('sand');
+    oxy.chS = mkChart('cOxSr', { type: 'scatter', data: { datasets: [] }, options: {
+      scales: { x: axis('linear', 'Degree of saturation of the fine layer (%)', 50, 100), y: axis('linear', 'Depth in the fine layer (cm)', 0, 60, { reverse: true }) },
+      plugins: { legend: legend() } } });
+    oxy.chD = mkChart('cOxDe', { type: 'scatter', data: { datasets: [] }, options: {
+      scales: { x: axis('linear', 'Degree of saturation (%)', 0, 100), y: axis('logarithmic', 'Oxygen diffusion coefficient (m\u00b2/s)', 1e-11, 1e-5) },
+      plugins: { legend: legend() } } });
+    ['oFine', 'oThick', 'oCoarse', 'oDays'].forEach(function (id) { $(id).addEventListener('change', drawOxygenSoon); });
+    drawOxygen();
+  }
+  function drawOxygenSoon() {
+    clearTimeout(oxy.timer);
+    $('oSay').innerHTML = '<p class="hint">Draining the cover\u2026</p>';
+    oxy.timer = setTimeout(drawOxygen, 30);
+  }
+  function drainCover(layers, D, days) {
+    var tEnd = days * 24;
+    var col = new S.Column({ layers: layers, dz: Math.max(0.5, D / 80), dtMax: Math.max(2, tEnd / 400), bottom: 'free', psi0: 1, top: { type: 'flux', value: 0 } });
+    col.advance(tEnd);
+    var s = layers[0].soil, pts = [], sumR = 0, len = 0, sumSr = 0, minSr = 1;
+    for (var e = 0; e < col.N; e++) {
+      var zm = 0.5 * (col.z[e] + col.z[e + 1]); if (zm > D) break;
+      var th = s.thr + (s.ths - s.thr) * 0.5 * (S.Se(s, col.h[e]) + S.Se(s, col.h[e + 1]));
+      var Sr = th / s.ths, dz = col.z[e + 1] - col.z[e];
+      pts.push({ x: Sr * 100, y: zm });
+      sumR += dz / oxDe(s, th); len += dz; sumSr += Sr * dz; minSr = Math.min(minSr, Sr);
+    }
+    var De = len / sumR;
+    return { pts: pts, De: De, flux: De * OX.C0 / (D / 100) * OX.YR, avg: sumSr / len, min: minSr };
+  }
+  function drawOxygen() {
+    var F = S.preset($('oFine').value), C = S.preset($('oCoarse').value);
+    var D = clampNum($('oThick'), 10, 300, 60), days = clampNum($('oDays'), 1, 365, 30);
+    var w = drainCover([{ soil: F, thick: D }, { soil: C, thick: 30 }], D, days);
+    var o = drainCover([{ soil: F, thick: D + 30 }], D, days);
+    var ratio = o.flux / w.flux;
+    $('oTiles').innerHTML = [
+      tile('Saturation with the ' + esc(C.name.toLowerCase()) + ' under it', fx(w.avg * 100, 0) + '%', 'lowest ' + fx(w.min * 100, 0) + '%', true),
+      tile('Without it', fx(o.avg * 100, 0) + '%', 'lowest ' + fx(o.min * 100, 0) + '%'),
+      tile('Oxygen through the cover', sci(w.flux, 2) + ' mol/m\u00b2/yr', 'with the coarse layer', true),
+      tile('Without it', sci(o.flux, 2) + ' mol/m\u00b2/yr', ratio > 1.05 ? ratioTxt(ratio) + ' more' : 'about the same')
+    ].join('');
+    var say;
+    if (F.key === C.key || !(ratio > 1.05)) say = '<div class="callout bad"><p>The layer under the fine soil does not hold its water back, so the cover drains as if it were not there. A capillary barrier needs a coarser soil underneath.</p></div>';
+    else {
+      say = '<div class="callout blue"><p>After ' + fx(days, 0) + ' days without rain, the ' + esc(C.name.toLowerCase()) + ' keeps the ' + esc(F.name.toLowerCase()) + ' at ' + fx(w.min * 100, 0) + ' to ' + fx(Math.max.apply(null, w.pts.map(function (p) { return p.x; })), 0) +
+        '% saturation, wettest at the contact. Without it the same layer drains to ' + fx(o.avg * 100, 0) + '% on average, and ' + ratioTxt(ratio) + ' more oxygen gets through.</p></div>';
+      if (w.min < 0.85) say += '<div class="callout"><p>Part of the layer falls below about 85% saturation, where air-filled pores start to connect and oxygen moves quickly. A finer soil holds more water at the same suction.</p></div>';
+    }
+    $('oSay').innerHTML = say;
+    var lo = Math.max(0, Math.floor(Math.min(w.min, o.min) * 10 - 0.5) * 10);
+    oxy.chS.data.datasets = [
+      line('With the ' + C.name.toLowerCase() + ' under it', w.pts, SLOT[0], { borderWidth: 2.8 }),
+      line('Without it', o.pts, SLOT[1], { borderWidth: 2.2, borderDash: [6, 4] }),
+      line('_85', [{ x: 85, y: 0 }, { x: 85, y: D }], INK, { borderWidth: 1, borderDash: [2, 3] })
+    ];
+    oxy.chS.options.scales.x.min = Math.min(lo, 80); oxy.chS.options.scales.y.max = D;
+    oxy.chS.update();
+    var curve = [];
+    for (var i = 0; i <= 200; i++) { var sr = i / 200; curve.push({ x: sr * 100, y: oxDe(F, sr * F.ths) }); }
+    oxy.chD.data.datasets = [
+      line(F.name, curve, SLOT[2], { borderWidth: 2.4 }),
+      { label: 'With the coarse layer', data: [{ x: w.avg * 100, y: oxDe(F, w.avg * F.ths) }], pointRadius: 6, backgroundColor: '#fff', borderColor: SLOT[0], borderWidth: 2.4 },
+      { label: 'Without it', data: [{ x: o.avg * 100, y: oxDe(F, o.avg * F.ths) }], pointRadius: 6, backgroundColor: '#fff', borderColor: SLOT[1], borderWidth: 2.4 },
+      line('_85', [{ x: 85, y: 1e-11 }, { x: 85, y: 1e-5 }], INK, { borderWidth: 1, borderDash: [2, 3] })
+    ];
+    oxy.chD.update();
+  }
+
+  /* =====================================================================
+     7. Capillary break: steady upward flow from a water table (Gardner 1958)
+     ===================================================================== */
+  var BRK = { psiTop: 1e5, N: 1600 };
+  /* layers from the water table up; height needed to reach psiTop carrying upward flux q (cm/h).
+     With keep, also returns the theta profile. */
+  function riseHeight(layers, q, keep) {
+    var a = -3, b = Math.log10(BRK.psiTop), N = BRK.N, z = 0, li = 0, base = 0, pp = 0, pf = 0, prof = keep ? [] : null;
+    for (var i = 0; i <= N; i++) {
+      var p = Math.pow(10, a + (b - a) * i / N), s = layers[li].soil;
+      var f = 1 / (1 + q / Math.max(S.K(s, -p), 1e-300));
+      z += i === 0 ? p * f : 0.5 * (f + pf) * (p - pp);
+      while (li < layers.length - 1 && z >= base + layers[li].thick) { base += layers[li].thick; li++; }
+      pp = p; pf = 1 / (1 + q / Math.max(S.K(layers[li].soil, -p), 1e-300));
+      if (keep) prof.push({ z: z, li: li, p: p });
+    }
+    return keep ? { z: z, prof: prof } : z;
+  }
+  function maxRise(layers) {
+    var tot = 0; layers.forEach(function (l) { tot += l.thick; });
+    var lo = -16, hi = 3;
+    if (riseHeight(layers, Math.pow(10, lo)) < tot) return 0;
+    for (var k = 0; k < 56; k++) { var m = 0.5 * (lo + hi); if (riseHeight(layers, Math.pow(10, m)) > tot) lo = m; else hi = m; }
+    return Math.pow(10, lo);
+  }
+  var brk = { chP: null, chD: null, timer: 0 };
+  function initBreak() {
+    $('kSub').innerHTML = soilOptions('silt_loam');
+    $('kBreak').innerHTML = soilOptions('sand');
+    brk.chP = mkChart('cBrkProf', { type: 'scatter', data: { datasets: [] }, options: {
+      scales: { x: axis('linear', 'Volumetric water content \u03b8', 0, 0.5), y: axis('linear', 'Height above the water table (cm)', 0, 100) },
+      plugins: { legend: legend(), bands: { list: [] } } } });
+    brk.chD = mkChart('cBrkDepth', { type: 'scatter', data: { datasets: [] }, options: {
+      scales: { x: axis('linear', 'Depth from the slab to the water table (cm)', 0, 300), y: axis('logarithmic', 'Water rising to the slab (mm/day)', 1e-6, 10) },
+      plugins: { legend: legend() } } });
+    ['kSub', 'kDepth', 'kBreak', 'kThick'].forEach(function (id) { $(id).addEventListener('change', drawBreakSoon); });
+    drawBreak();
+  }
+  function drawBreakSoon() { clearTimeout(brk.timer); brk.timer = setTimeout(drawBreak, 30); }
+  function drawBreak() {
+    var U = S.preset($('kSub').value), Bk = S.preset($('kBreak').value);
+    var Dw = clampNum($('kDepth'), 20, 500, 100), T = Math.min(clampNum($('kThick'), 1, 100, 15), Dw - 5);
+    var noB = [{ soil: U, thick: Dw }], wB = [{ soil: U, thick: Dw - T }, { soil: Bk, thick: T }];
+    var q0 = maxRise(noB), q1 = maxRise(wB), MMD = 240;   // cm/h -> mm/day
+    var red = q1 > 0 ? q0 / q1 : Infinity;
+    $('kTiles').innerHTML = [
+      tile('Water rising, no break', sci(q0 * MMD, 2) + ' mm/day', fx(q0 * 87660, 0) + ' L/m\u00b2 a year'),
+      tile('With the break layer', sci(q1 * MMD, 2) + ' mm/day', sci(q1 * 87660, 2) + ' L/m\u00b2 a year', true),
+      tile('Cut by', red > 1.05 ? ratioTxt(red) : 'nothing', fx(T, 0) + ' cm of ' + Bk.name.toLowerCase())
+    ].join('');
+    var say;
+    if (!(red > 1.05)) say = '<div class="callout bad"><p>This layer conducts as well as the subgrade when both are drying, so it does not break the capillary rise. A capillary break needs a coarser soil than the subgrade.</p></div>';
+    else if (red < 10) say = '<div class="callout"><p>' + fx(T, 0) + ' cm of ' + esc(Bk.name.toLowerCase()) + ' cuts the rising water only ' + ratioTxt(red) + '. It is not much coarser than the ' + esc(U.name.toLowerCase()) + ', so its pores do not empty before the suction reaches it. Clean sand or gravel works far better.</p></div>';
+    else say = '<div class="callout blue"><p>Without a break, the ' + esc(U.name.toLowerCase()) + ' can lift about ' + sci(q0 * MMD, 2) + ' mm of water a day to the slab from a water table ' + fx(Dw, 0) + ' cm down. ' +
+      fx(T, 0) + ' cm of ' + esc(Bk.name.toLowerCase()) + ' cuts that ' + ratioTxt(red) + ', because the suction that reaches it has already emptied its large pores.</p></div>';
+    $('kSay').innerHTML = say;
+    // profiles
+    function prof(layers, q) {
+      var r = riseHeight(layers, q, true), out = [];
+      r.prof.forEach(function (pt) { if (pt.z <= Dw + 1e-6) out.push({ x: S.theta(layers[pt.li].soil, -pt.p), y: Math.min(pt.z, Dw) }); });
+      return out;
+    }
+    brk.chP.data.datasets = [
+      line('With the break layer', prof(wB, q1), SLOT[0], { borderWidth: 2.8 }),
+      line('No break', prof(noB, q0), SLOT[1], { borderWidth: 2.2, borderDash: [6, 4] })
+    ];
+    brk.chP.options.scales.y.max = Dw;
+    brk.chP.options.scales.x.max = Math.ceil((Math.max(U.ths, Bk.ths) + 0.03) * 20) / 20;
+    brk.chP.options.plugins.bands.list = [{ y0: Dw - T, y1: Dw, color: hexA(S.SOILS[Bk.key].color, 0.16), label: 'Break layer' }];
+    brk.chP.update();
+    var dd = [], a0 = [], a1 = [], dmax = Math.max(300, Math.ceil(Dw / 50) * 50);
+    for (var d = 20; d <= dmax; d += dmax / 20) dd.push(d);
+    dd.forEach(function (d) {
+      var t = Math.min(T, d - 5);
+      a0.push({ x: d, y: Math.max(maxRise([{ soil: U, thick: d }]) * MMD, 1e-12) });
+      a1.push({ x: d, y: Math.max(maxRise([{ soil: U, thick: d - t }, { soil: Bk, thick: t }]) * MMD, 1e-12) });
+    });
+    var ymin = Math.pow(10, Math.floor(Math.log10(Math.max(Math.min.apply(null, a1.map(function (p) { return p.y; })), 1e-12))));
+    brk.chD.data.datasets = [
+      line('With the break layer', a1, SLOT[0], { borderWidth: 2.6 }),
+      line('No break', a0, SLOT[1], { borderWidth: 2.2, borderDash: [6, 4] }),
+      { label: '_now', data: [{ x: Dw, y: Math.max(q1 * MMD, 1e-12) }, { x: Dw, y: Math.max(q0 * MMD, 1e-12) }], pointRadius: 5, backgroundColor: '#fff', borderColor: INK, borderWidth: 2, showLine: false }
+    ];
+    brk.chD.options.scales.x.max = dmax;
+    brk.chD.options.scales.y.min = ymin;
+    brk.chD.options.scales.y.max = Math.pow(10, Math.ceil(Math.log10(Math.max.apply(null, a0.map(function (p) { return p.y; })) * 1.01)));
+    brk.chD.update();
+  }
+
+  /* =====================================================================
+     Overview mind map (radial, zoomable), drawn after the CSSM mind map
+     ===================================================================== */
+  var MM = {
+    id: 'root', label: 'Fine soil\nagainst\ncoarse soil', color: '#0f2744',
+    head: 'The same contact, two opposite jobs',
+    text: 'While the ground is unsaturated, the coarse soil\u2019s large pores are empty and it conducts less than the fine soil, so the contact holds water back: a capillary barrier. Once seepage saturates the contact, the coarse soil conducts far more and water passes, while its small pores still stop the fine particles: a filter. Pick a branch or a keyword to see where each job is used.',
+    children: [
+      { id: 'basics', label: 'Start here', color: '#6d4fb0', head: 'How each soil holds and passes water',
+        text: 'Three views build the idea before the applications: how soils from clay to sand hold and pass water as they dry, their full curves, and a layered column under rain.',
+        children: [
+          { id: 'l_spec', label: 'Fine to coarse', view: 'spectrum', text: 'Six soils from clay to sand dried side by side. Wet sand conducts about 135 times more than clay, but it drops below every finer soil between about 10 and 20 cm of suction.' },
+          { id: 'l_curv', label: 'Compare soils', view: 'curves', text: 'The full water retention and conductivity curves for any soils you pick, from the twelve Carsel and Parrish textures or your own van Genuchten parameters.' },
+          { id: 'l_run', label: 'Infiltration run', view: 'run', text: 'Rain on a layered column, solved with Richards\u2019 equation. Watch one contact switch from holding water to passing it as the fine layer wets.' }
+        ] },
+      { id: 'sat', label: 'Saturated', color: '#b7791f', head: 'The contact passes water',
+        text: 'The coarse soil conducts far more, and its small pores still stop the soil. Water leaves the fine soil freely, but the particles stay behind. This is the filter.', view: 'filter',
+        children: [
+          { id: 'l_dam', label: 'Dam and tailings\ndam filters', view: 'filter', text: 'A sand filter downstream of an embankment core lets seepage out without carrying the core with it, which stops internal erosion and piping.' },
+          { id: 'l_lea', label: 'Leachate drains\nover liners', text: 'Gravel over a landfill liner carries leachate to the collection pipes. A filter layer or a geotextile above it keeps fines from the waste out of the gravel.' },
+          { id: 'l_well', label: 'Well gravel packs', text: 'Graded sand or gravel around a well screen lets water into the well freely and keeps the aquifer sand out.' },
+          { id: 'l_geo', label: 'Geotextile filters', text: 'A fabric that does a filter\u2019s job under riprap, around drains and behind walls. It is sized on its opening size against the soil, with the same hold-back and let-through logic.' }
+        ] },
+      { id: 'both', label: 'Both', color: '#0d8a7f', head: 'As the ground wets and dries',
+        text: 'The same contact holds water while the ground is dry and passes it once rain brings the contact close to saturation, so the behaviour changes during a storm.', view: 'run',
+        children: [
+          { id: 'l_slope', label: 'Slopes in\nlayered soil', view: 'run', text: 'Rain held above a contact wets the fine layer and lowers its suction. If water perches there, pore pressure builds and a shallow slope can slide.' },
+          { id: 'l_tail', label: 'Layered tailings\nbeaches', view: 'run', text: 'Deposition sorts tailings into fine and coarse lenses. Their contacts hold perched water, slow drainage and keep parts of a beach wetter than a uniform deposit would be.' },
+          { id: 'l_heap', label: 'Heap leach pads', text: 'Leach solution can hang up where fine ore lies over coarse and leave dry zones, yet the pad still has to drain freely through its overliner to the liner.' }
+        ] },
+      { id: 'unsat', label: 'Unsaturated', color: '#2457c5', head: 'The contact holds water',
+        text: 'Empty large pores make the coarse soil the poorer conductor, so water stays in the fine layer until the contact is nearly wet. This is the capillary barrier.', view: 'barrier',
+        children: [
+          { id: 'l_cov', label: 'Landfill and\ntailings covers', view: 'barrier', text: 'A store-and-release cover holds rain in a fine layer over a coarse one, then gives it back to evaporation and plants before it breaks through. The fine layer\u2019s storage at breakthrough sets how much rain it can take.' },
+          { id: 'l_oxy', label: 'Oxygen barrier\non mine waste', view: 'oxygen', text: 'A fine layer kept close to saturation by the sand beneath it slows oxygen on its way to the sulfides, which limits acid mine drainage.' },
+          { id: 'l_brk', label: 'Capillary breaks', view: 'break', text: 'Clean sand or gravel under a floor slab or a pavement stops water rising from the water table. That keeps floors dry and starves the ice lenses that cause frost heave.' },
+          { id: 'l_golf', label: 'Golf greens and\nsports turf', text: 'Root-zone sand over gravel holds a perched layer of water at its base, so the turf has water while the surface drains. The gravel takes water only once the sand above it is close to saturated.' }
+        ] }
+    ]
+  };
+  var VIEWNUM = { spectrum: 1, curves: 2, barrier: 3, run: 4, filter: 5, oxygen: 6, break: 7 };
+  var VIEWNAME = { spectrum: 'Fine to coarse', curves: 'Compare soils', barrier: 'Capillary barrier', run: 'Infiltration run', filter: 'Filter design', oxygen: 'Mine waste cover', break: 'Capillary break' };
+  var mmap = { svg: null, g: null, view: { x: 0, y: 0, k: 1 }, sel: 'root', fold: {}, byId: {} };
+  function svgEl(tag, attrs, parent) {
+    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function polar(r, a) { return { x: r * Math.cos(a), y: r * Math.sin(a) }; }
+  function initMap() {
+    var svg = $('mmSvg'); if (!svg) return;
+    mmap.svg = svg;
+    (function idx(n, p) { n._p = p; mmap.byId[n.id] = n; (n.children || []).forEach(function (c) { idx(c, n); }); })(MM, null);
+    mmap.g = svgEl('g', {}, svg);
+    drawMap(); sizeMap(); fitMap(); renderMapPanel();
+    window.addEventListener('resize', function () { sizeMap(); fitMap(); });
+    $('mmIn').addEventListener('click', function () { zoomAt(1.3); });
+    $('mmOut').addEventListener('click', function () { zoomAt(1 / 1.3); });
+    $('mmFit').addEventListener('click', fitMap);
+    var drag = null, pts = {}, pinch = null;
+    function two() { var k = Object.keys(pts); return k.length === 2 ? [pts[k[0]], pts[k[1]]] : null; }
+    svg.addEventListener('pointerdown', function (e) {
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var p = two();
+      if (p) { drag = null; pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) }; return; }
+      drag = { x: e.clientX, y: e.clientY, vx: mmap.view.x, vy: mmap.view.y, id: e.pointerId, moved: false };
+    });
+    svg.addEventListener('pointermove', function (e) {
+      if (pts[e.pointerId]) pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var p = two();
+      if (pinch && p) {
+        var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), r = svg.getBoundingClientRect();
+        zoomAt(d / pinch.d, (p[0].x + p[1].x) / 2 - r.left, (p[0].y + p[1].y) / 2 - r.top); pinch.d = d;
+        mmap.justDragged = true; return;
+      }
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; svg.setPointerCapture(e.pointerId); svg.classList.add('drag'); }
+      if (drag.moved) { mmap.view.x = drag.vx + dx; mmap.view.y = drag.vy + dy; applyView(); }
+    });
+    function end(e) { delete pts[e.pointerId]; if (pinch) { pinch = null; setTimeout(function () { mmap.justDragged = false; }, 0); drag = null; return; } if (drag && drag.moved) { mmap.justDragged = true; setTimeout(function () { mmap.justDragged = false; }, 0); } drag = null; svg.classList.remove('drag'); }
+    svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+    svg.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var r = svg.getBoundingClientRect();
+      zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+  }
+  function sizeMap() {
+    var r = mmap.svg.getBoundingClientRect();
+    mmap.W = Math.max(r.width, 200); mmap.H = Math.max(r.height, 200);
+    mmap.svg.setAttribute('viewBox', '0 0 ' + mmap.W + ' ' + mmap.H);
+  }
+  function applyView() { mmap.g.setAttribute('transform', 'translate(' + mmap.view.x + ',' + mmap.view.y + ') scale(' + mmap.view.k + ')'); }
+  function zoomAt(f, px, py) {
+    if (px === undefined) { px = mmap.W / 2; py = mmap.H / 2; }
+    var k = Math.min(4, Math.max(0.3, mmap.view.k * f)); f = k / mmap.view.k;
+    mmap.view.x = px - (px - mmap.view.x) * f; mmap.view.y = py - (py - mmap.view.y) * f; mmap.view.k = k; applyView();
+  }
+  function fitMap() {
+    mmap.view = { x: 0, y: 0, k: 1 }; applyView();
+    var b = mmap.g.getBBox(), px = 14, top = 12, bot = mmap.W > 560 ? 34 : 12;
+    var k = Math.min((mmap.W - 2 * px) / b.width, (mmap.H - top - bot) / b.height, 1.6);
+    mmap.view.k = k; mmap.view.x = mmap.W / 2 - (b.x + b.width / 2) * k; mmap.view.y = top + (mmap.H - top - bot) / 2 - (b.y + b.height / 2) * k; applyView();
+  }
+  function leafCount(n) { return mmap.fold[n.id] ? 1 : (n.children || []).length || 1; }
+  function drawMap() {
+    var g = mmap.g; while (g.firstChild) g.removeChild(g.firstChild);
+    var R1 = 150, R2 = 300, R0 = 50;
+    var br = MM.children, tot = 0;
+    br.forEach(function (b) { tot += leafCount(b) + 0.9; });
+    var a = -Math.PI / 2 - (leafCount(br[0]) + 0.9) / tot * Math.PI;   // centre the first branch at the top
+    var layers = { terr: svgEl('g', {}, g), lines: svgEl('g', {}, g), nodes: svgEl('g', {}, g) };
+    br.forEach(function (b) {
+      var w = (leafCount(b) + 0.9) / tot * 2 * Math.PI, a0 = a, a1 = a + w, am = a + w / 2; a = a1;
+      // territory
+      var gap = 0.025, p1 = polar(R0 + 30, a0 + gap), p2 = polar(R2 + 40, a0 + gap), p3 = polar(R2 + 40, a1 - gap), p4 = polar(R0 + 30, a1 - gap), big = (w - 2 * gap) > Math.PI ? 1 : 0;
+      svgEl('path', { d: 'M' + p1.x + ',' + p1.y + 'L' + p2.x + ',' + p2.y + 'A' + (R2 + 40) + ',' + (R2 + 40) + ' 0 ' + big + ' 1 ' + p3.x + ',' + p3.y + 'L' + p4.x + ',' + p4.y + 'A' + (R0 + 30) + ',' + (R0 + 30) + ' 0 ' + big + ' 0 ' + p1.x + ',' + p1.y + 'Z',
+        fill: b.color, 'fill-opacity': mmap.sel === b.id || (mmap.byId[mmap.sel] && mmap.byId[mmap.sel]._p === b) ? 0.12 : 0.06 }, layers.terr);
+      var B = polar(R1, am);
+      var c1 = polar(R0 + 40, am - 0.35), c2 = polar(R1 - 55, am);
+      var s0 = polar(R0 - 4, am - 0.2);
+      svgEl('path', { d: 'M' + s0.x + ',' + s0.y + 'C' + c1.x + ',' + c1.y + ' ' + c2.x + ',' + c2.y + ' ' + B.x + ',' + B.y, stroke: b.color, 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round', opacity: 0.9 }, layers.lines);
+      if (!mmap.fold[b.id]) {
+        var kids = b.children, n = kids.length;
+        kids.forEach(function (c, i) {
+          var al = a0 + w * (i + 1.45) / (n + 0.9), L = polar(R2, al);
+          var d1 = polar(R1 + 70, am), d2 = polar(R2 - 80, al);
+          svgEl('path', { d: 'M' + B.x + ',' + B.y + 'C' + d1.x + ',' + d1.y + ' ' + d2.x + ',' + d2.y + ' ' + L.x + ',' + L.y, stroke: b.color, 'stroke-width': 2.6, fill: 'none', 'stroke-linecap': 'round', opacity: 0.8 }, layers.lines);
+          drawLeaf(layers.nodes, c, b, L, al);
+        });
+      }
+      drawBranch(layers.nodes, b, B);
+    });
+    // root
+    var gr = svgEl('g', { class: 'mm-hit', tabindex: 0, role: 'button', 'aria-label': 'Fine soil against coarse soil' }, layers.nodes);
+    svgEl('circle', { r: R0, fill: MM.color, stroke: mmap.sel === 'root' ? '#f8b84e' : '#fff', 'stroke-width': mmap.sel === 'root' ? 4 : 3 }, gr);
+    textLines(gr, MM.label.split('\n'), 0, -2, { fill: '#fff', 'font-size': 12.5, 'font-weight': 700, 'text-anchor': 'middle' }, 14);
+    hook(gr, function () { selectNode('root'); });
+  }
+  function textLines(parent, lines, x, y, attrs, lh) {
+    var t = svgEl('text', Object.assign({ x: x, y: y - (lines.length - 1) * lh / 2 + 4 }, attrs), parent);
+    lines.forEach(function (ln, i) { var s = svgEl('tspan', { x: x, dy: i ? lh : 0 }, t); s.textContent = ln; });
+    return t;
+  }
+  function drawBranch(parent, b, P) {
+    var gb = svgEl('g', { class: 'mm-hit', tabindex: 0, role: 'button', 'aria-label': b.label + ': ' + b.head + (mmap.fold[b.id] ? ', folded' : '') }, parent);
+    var w = b.label.length * 8 + 26, sel = mmap.sel === b.id;
+    svgEl('rect', { x: P.x - w / 2, y: P.y - 14, width: w, height: 28, rx: 14, fill: b.color, stroke: sel ? '#f8b84e' : '#fff', 'stroke-width': sel ? 3.5 : 2 }, gb);
+    var t = svgEl('text', { x: P.x, y: P.y + 4.5, 'text-anchor': 'middle', fill: '#fff', 'font-size': 12.5, 'font-weight': 700 }, gb);
+    t.textContent = b.label + (mmap.fold[b.id] ? ' +' : '');
+    var sub = svgEl('text', { x: P.x, y: P.y + 30, 'text-anchor': 'middle', class: 'mm-sub', 'font-size': 10.5 }, gb);
+    sub.textContent = b.head;
+    hook(gb, function () {
+      if (mmap.sel === b.id) mmap.fold[b.id] = !mmap.fold[b.id];
+      selectNode(b.id);
+    });
+  }
+  function drawLeaf(parent, c, b, P, a) {
+    var gl = svgEl('g', { class: 'mm-hit', tabindex: 0, role: 'button', 'aria-label': c.label.replace(/\n/g, ' ') + (c.view ? ', view ' + VIEWNUM[c.view] : '') }, parent);
+    var sel = mmap.sel === c.id, right = Math.cos(a) >= -0.05;
+    if (c.view) {
+      svgEl('circle', { cx: P.x, cy: P.y, r: 10, fill: b.color, stroke: sel ? '#f8b84e' : '#fff', 'stroke-width': sel ? 3 : 2 }, gl);
+      var n = svgEl('text', { x: P.x, y: P.y + 4, 'text-anchor': 'middle', fill: '#fff', 'font-size': 11, 'font-weight': 700 }, gl); n.textContent = VIEWNUM[c.view];
+    } else svgEl('circle', { cx: P.x, cy: P.y, r: 5.5, fill: '#fff', stroke: b.color, 'stroke-width': sel ? 3.5 : 2.2 }, gl);
+    var off = c.view ? 15 : 11, cosA = Math.cos(a), sinA = Math.sin(a);
+    var vertical = Math.abs(cosA) < 0.35;
+    var tx = vertical ? P.x : P.x + (right ? off : -off), ty = vertical ? P.y + (sinA > 0 ? 24 : -22) : P.y;
+    var t = textLines(gl, c.label.split('\n'), tx, ty, { class: 'mm-leaf' + (sel ? ' sel' : ''), 'font-size': 12, 'font-weight': 600, 'text-anchor': vertical ? 'middle' : (right ? 'start' : 'end') }, 14);
+    void t;
+    hook(gl, function () { selectNode(c.id); });
+  }
+  function hook(el, fn) {
+    el.addEventListener('click', function () { if (!mmap.justDragged) fn(); });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+  }
+  function selectNode(id) {
+    mmap.sel = id;
+    var keep = mmap.view; drawMap(); mmap.view = keep; applyView();
+    renderMapPanel();
+  }
+  function renderMapPanel() {
+    var n = mmap.byId[mmap.sel], b = n._p && n._p.id !== 'root' ? n._p : (n.id === 'root' ? null : n);
+    var color = b ? b.color : MM.color;
+    var h = '<div class="mm-crumb">' + (n.id === 'root' ? 'Overview' : (n._p.id === 'root' ? 'Branch' : esc(n._p.label) + ' \u00b7 ' + esc(n._p.head.toLowerCase()))) + '</div>';
+    h += '<h3 style="color:' + color + '">' + esc(n.label.replace(/\n/g, ' ')) + '</h3>';
+    if (n.head) h += '<p class="mm-head">' + esc(n.head) + '</p>';
+    h += '<p>' + esc(n.text) + '</p>';
+    if (n.view) h += '<button class="btn primary small" data-go="' + n.view + '">Open view ' + VIEWNUM[n.view] + ': ' + VIEWNAME[n.view] + ' \u2192</button>';
+    else if (n._p && n._p.id !== 'root') h += '<p class="hint">No view of its own here yet; it works on the same contact as the ' + (n._p.id === 'sat' ? 'filter in view 5.' : n._p.id === 'unsat' ? 'capillary barrier in view 3.' : 'layered column in view 4.') + '</p>';
+    if (n.children && n.id !== 'root') h += '<p class="hint">Click the branch again to ' + (mmap.fold[n.id] ? 'unfold' : 'fold') + ' it.</p>';
+    if (n.id === 'root') h += '<ul class="mm-key"><li><i style="background:#2457c5"></i><b>Unsaturated</b>: the contact holds water</li><li><i style="background:#b7791f"></i><b>Saturated</b>: the contact passes water</li><li><i style="background:#0d8a7f"></i><b>Both</b>: as the ground wets and dries</li><li><i style="background:#6d4fb0"></i><b>Start here</b>: how each soil holds and passes water</li></ul><p class="hint">Numbered keywords open a view below.</p>';
+    var p = $('mmPanel'); p.innerHTML = h;
+    p.querySelectorAll('[data-go]').forEach(function (bt) { bt.addEventListener('click', function () { goTab(bt.dataset.go); }); });
+  }
+
+  var INIT = { oxygen: initOxygen, break: initBreak, filter: initFilter, spectrum: initSpectrum, curves: initCurves, barrier: initBarrier, run: initRun };
+  function goTab(h) {
+    showTab(h);
+    var nav = document.querySelector('.tabs'); if (nav && nav.scrollIntoView) nav.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   window.addEventListener('hashchange', function () {
-    var h = (location.hash || '').replace('#', ''); if (TABS.indexOf(h) >= 0) showTab(h);
+    var h = (location.hash || '').replace('#', ''); if (TABS.indexOf(h) >= 0) goTab(h);
+  });
+  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    var h = a.getAttribute('href').slice(1);
+    if (TABS.indexOf(h) >= 0) a.addEventListener('click', function (ev) { ev.preventDefault(); goTab(h); });
   });
   var start = (location.hash || '').replace('#', '');
   showTab(TABS.indexOf(start) >= 0 ? start : 'spectrum');
+  initMap();
   window.__swcc = { spec: spec, run: run, curve: curve, bar: bar, showTab: showTab, loadRun: loadRun, EXAMPLES: EXAMPLES };
 })();
