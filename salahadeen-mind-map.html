@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salahadeen Center of Virginia Mind Map</title>
+<meta name="description" content="A mind map of Salahadeen Center of Virginia: who we are, what we do, and the mosque building project in Harrisonburg.">
+<meta property="og:title" content="Salahadeen Center of Virginia: mosque building project">
+<meta property="og:description" content="An interactive mind map of who we are, what we do, and the mosque we are building in Harrisonburg, Virginia.">
+<meta property="og:image" content="https://zanacudi.github.io/Portfolio/salahadeen-logo.png">
+<meta property="og:url" content="https://zanacudi.github.io/Portfolio/salahadeen-mind-map.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141210);--ink:light-dark(#1d1b19,#ece6df);--mute:light-dark(#5f5850,#a9a197);--rule:light-dark(#e3ded7,#312c27);--alt:light-dark(#f6f4f1,#1b1815);--basalt:#1d1b19;--on:light-dark(#fff,#141210);
+--c1:light-dark(#a3610a,#e3a54a);--c2:light-dark(#1b5fa8,#6ea8e8);--c3:light-dark(#7d5230,#cf9b6c);--c4:light-dark(#a3362a,#e98272);--c5:light-dark(#64479b,#ae94e3);--c6:light-dark(#3d5166,#a2b6ca);--c7:light-dark(#97234f,#e57fa9);--c8:light-dark(#5b564f,#b9b2a8)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,.br,.root strong,.seg,.fig b,.fit{font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif}
+h1{font-size:clamp(34px,5vw,48px);line-height:1.05;letter-spacing:-.01em;margin:0 0 10px;font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 8px;font-weight:700}
+h3{font-size:21px;line-height:1.15;margin:0;font-weight:600}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band>*{max-width:1240px;margin-inline:auto}
+.alt{background:var(--alt)}
+.intro{color:var(--mute);margin:0 auto 22px;max-width:1240px}
+.scroll{overflow-x:auto}
+#app[hidden]{display:none}
+.top{background:var(--basalt);color:#fff}
+.hd{padding-left:max(5vw,16px,calc((100% - 1240px)/2));padding-right:max(5vw,16px,calc((100% - 1240px)/2));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:end;padding-bottom:26px}
+.hd>*{margin-inline:0}
+.lede{font-size:21px;line-height:1.3;margin:0 0 8px;font-weight:500;max-width:34em}
+.ctx{margin:0;color:#c9c1b7;max-width:44em}
+.tally{display:grid;grid-template-columns:repeat(4,auto);gap:4px 26px}
+.fig{display:grid}
+.fig b{font-size:46px;line-height:1;font-weight:700}
+.fig span{font-size:14px;color:#c9c1b7;white-space:nowrap}
+.strata{display:flex;height:40px;max-width:none}
+.seg{border:0;background:var(--bc);color:var(--on);font-size:15px;font-weight:600;cursor:pointer;display:grid;place-items:center;overflow:hidden;white-space:nowrap;padding:0 4px}
+.seg:hover{filter:brightness(1.12)}
+.filters{margin-bottom:26px}
+.fl{margin:0 0 8px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--rule);background:var(--bg);cursor:pointer;font-size:15px;display:inline-flex;gap:8px;align-items:center}
+.chip b{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true] b{color:inherit}
+.fnote{margin:12px 0 0;color:var(--mute);min-height:1.55em}
+.fnote b{color:var(--ink)}
+.map{position:relative;display:grid;gap:26px}
+.wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.wires path{fill:none;transition:opacity .2s}
+.side{display:flex;flex-direction:column;gap:26px}
+.root{background:var(--basalt);color:#fff;border-radius:12px;padding:16px 18px;display:grid;gap:2px;border:1px solid light-dark(transparent,#4a433c)}
+.root strong{font-size:26px;line-height:1.1}
+.root span{font-size:14px;color:#c9c1b7}
+.grp{display:flex;flex-direction:column;align-items:flex-start;gap:8px;transition:opacity .2s}
+.br{background:var(--bc);color:var(--on);font-size:18px;font-weight:600;line-height:1.15;padding:8px 12px;border-radius:8px;flex:none}
+.lvs{display:flex;flex-direction:column;gap:2px;align-self:stretch;border-left:2px solid var(--bc);margin-left:10px;padding-left:14px}
+.lf{position:relative;display:block;text-align:left;font-size:15px;line-height:1.3;padding:8px 10px;min-height:40px;border-radius:6px;border:1px solid transparent;background:none;cursor:pointer;transition:opacity .2s,background .15s}
+.lf::after{content:"";position:absolute;top:50%;left:-19.5px;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;border:2px solid var(--bc);background:var(--bg)}
+.lf.st::after{background:var(--bc)}
+.lf:hover{background:color-mix(in srgb,var(--bc) 12%,transparent);border-color:color-mix(in srgb,var(--bc) 45%,transparent)}
+.lf.hit{background:color-mix(in srgb,var(--bc) 14%,transparent);border-color:var(--bc)}
+.filtering .lf:not(.hit){opacity:.3}
+.grp.off{opacity:.45}
+@media (min-width:700px) and (max-width:1179px){.map{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:34px}.root{grid-column:1/-1;grid-row:1}}
+@media (min-width:1180px){
+.map{grid-template-columns:minmax(0,1fr) 176px minmax(0,1fr);column-gap:52px;align-items:center}
+.root{text-align:center;padding:22px 14px;place-items:center}
+.grp{flex-direction:row;align-items:center;gap:46px}
+#sideL .grp{flex-direction:row-reverse}
+.br{width:150px}
+#sideL .br{text-align:right}
+.lvs{border:0;margin:0;padding:0;flex:1}
+#sideL .lvs{align-items:flex-end}
+#sideL .lf{text-align:right}
+#sideL .lf::after{left:auto;right:-5.5px}
+#sideR .lf::after{left:-5.5px}
+.lf{min-height:34px;padding:6px 10px}
+}
+.req{width:100%;border-collapse:collapse}
+.req th{text-align:left;font-size:14px;color:var(--mute);font-weight:600;padding:0 14px 10px 0;border-bottom:2px solid var(--ink)}
+.req td{padding:14px 14px 14px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.req td:first-child{width:28%}
+.req td:nth-child(2){width:96px}
+.req td:last-child{width:24%}
+.post{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.cards{display:grid;gap:18px}
+.card{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:20px;scroll-margin-top:16px}
+.card header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:14px}
+.card .who{color:var(--mute);font-size:14px}
+.card.flash{outline:3px solid var(--c1)}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.person{border-top:3px solid var(--ink);padding-top:12px}
+.person p{margin:6px 0 0}
+.role{color:var(--mute);font-size:14px;margin-top:2px!important}
+.foot{font-size:14px;color:var(--mute)}
+.foot p{margin:0}
+.backdrop{position:fixed;inset:0;background:rgba(10,8,6,.35);z-index:4}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(460px,100%);background:var(--bg);border-left:1px solid var(--rule);z-index:5;overflow-y:auto;padding:22px 24px 40px;transform:translateX(102%);transition:transform .25s ease;visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+.x{float:right;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);cursor:pointer}
+.dbr{margin:8px 0 6px;font-weight:600;color:var(--bc)}
+.drawer h3{font-size:26px;margin-bottom:10px;clear:both}
+.dsrc{color:var(--mute);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 18px}
+.tags span{font-size:14px;border:1px solid var(--rule);border-radius:999px;padding:3px 10px}
+.mini{border-top:2px solid var(--ink);padding-top:12px}
+.mini p{margin:6px 0;font-size:15px}
+.mini b{color:var(--mute);font-weight:600}
+.jump{margin-top:10px;min-height:42px;padding:0 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;font-weight:600}
+@media (max-width:900px){.star{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.people{grid-template-columns:minmax(0,1fr)}.hd{grid-template-columns:minmax(0,1fr)}.tally{grid-template-columns:repeat(4,minmax(0,auto))}}
+@media (max-width:600px){
+table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;flex-direction:column;gap:2px;border:0;padding:4px 0;width:auto!important}.stack td::before{content:attr(data-l);font-size:13px;color:var(--mute);font-weight:600}
+.tally{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fig b{font-size:38px}
+.seg span{display:none}
+.lf{min-height:44px}
+.hd>*{margin-inline:0}
+.lede{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.req td:nth-child(2){width:auto}
+.req td:first-child{width:32%}
+.see{display:block;margin-top:6px;font-size:15px}
+.golink{display:inline-flex;align-items:center;min-height:42px;padding:0 16px;margin:4px 0 16px;border-radius:8px;background:var(--bc);color:var(--on);font-weight:600;text-decoration:none}
+.golink:hover{filter:brightness(1.1)}
+.foot a{color:var(--ink)}
+.logo{display:block;background:#fff;border-radius:12px;padding:12px 16px;width:min(270px,72vw);height:auto;margin:0 0 20px}
+.root img{display:block;width:100%;height:auto;background:#fff;border-radius:8px;padding:8px;margin-bottom:8px}
+.req td:first-child{width:22%;font-weight:600}
+.cost{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;margin-top:22px;border-top:3px solid var(--c1);padding-top:14px}
+.cost b{font:700 46px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.acts a{display:inline-flex;align-items:center;min-height:46px;padding:8px 18px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+.acts a:hover{filter:brightness(1.15)}
+.flash{outline:3px solid var(--c1);outline-offset:-3px}
+@media (max-width:1179px){.root img{max-width:230px}}
+@media (max-width:600px){.root{display:none}.req td:first-child{width:auto}}
+</style>
+</head>
+<body>
+<main id="app">
+<header class="top">
+  <div class="band hd">
+    <div>
+      <img class="logo" src="salahadeen-logo.png" width="655" height="330" alt="Salahadeen Center of Virginia logo">
+      <h1>Salahadeen Center of Virginia</h1>
+      <p class="lede">A nonprofit Islamic organization in Harrisonburg, Virginia, building a permanent mosque and Islamic community center.</p>
+      <p class="ctx">A map of who we are, what we do, why we are building and our vision for the future.</p>
+    </div>
+    <div class="tally">
+      <div class="fig"><b>2.17</b><span>acres, approximately</span></div>
+      <div class="fig"><b>2021</b><span>land purchased</span></div>
+      <div class="fig"><b>2026</b><span>site plan approved</span></div>
+      <div class="fig"><b>$2.8M</b><span>estimated to complete</span></div>
+    </div>
+  </div>
+  <nav class="strata" id="strata" aria-label="Branches"></nav>
+</header>
+
+<section class="band mapband" aria-label="Mind map">
+  <div class="filters">
+    <p class="fl">Show everything about one theme</p>
+    <div class="chips" id="chips"></div>
+    <p class="fnote" id="fnote" aria-live="polite"></p>
+  </div>
+  <div class="map" id="map">
+    <svg class="wires" id="wires" aria-hidden="true"></svg>
+    <div class="side" id="sideL"></div>
+    <div class="root" id="root">
+      <img src="salahadeen-logo.png" width="655" height="330" alt="">
+      <strong>Salahadeen Center of Virginia</strong>
+      <span>Harrisonburg, Virginia</span>
+    </div>
+    <div class="side" id="sideR"></div>
+  </div>
+</section>
+
+<section class="band alt" id="steps">
+  <h2>The building project so far</h2>
+  <p class="intro">Our biggest initiative is a permanent mosque and Islamic community center in Harrisonburg.</p>
+  <table class="stack req">
+    <thead><tr><th>When</th><th>What was done</th></tr></thead>
+    <tbody>
+      <tr><td data-l="When">March 2021</td><td data-l="What was done">Purchased approximately 2.17 acres at 42 Baxter Drive.</td></tr>
+      <tr><td data-l="When">2022–2024</td><td data-l="What was done">Completed board approvals, surveying, engineering studies and architectural drawings.</td></tr>
+      <tr><td data-l="When">2026</td><td data-l="What was done">Completed the site plan and received city approval, began groundbreaking activities, and submitted the building design for city review.</td></tr>
+    </tbody>
+  </table>
+  <div class="cost"><b>$2,800,000</b><span>estimated cost to complete the building</span></div>
+</section>
+
+<section class="band" id="parts">
+  <h2>Three components of the long-term vision</h2>
+  <p class="intro">Together they form a complete Islamic institution.</p>
+  <div class="people">
+    <div class="person"><h3>Mosque</h3><p>A permanent place for daily prayers, Friday prayers, Ramadan, Eid and Islamic programs.</p></div>
+    <div class="person"><h3>Islamic school</h3><p>Dedicated educational facilities for Quran, Islamic studies, Arabic and academic support.</p></div>
+    <div class="person"><h3>Community center</h3><p>A multipurpose facility for youth programs, family gatherings, cultural events, educational seminars and community activities.</p></div>
+  </div>
+</section>
+
+<section class="band alt" id="contact">
+  <h2>Take part</h2>
+  <p class="intro">We invite individuals, families, Islamic centers and organizations to join this project through donations, partnerships and volunteer work.</p>
+  <div class="acts">
+    <a href="https://salahadeencenterva.com">salahadeencenterva.com</a>
+    <a href="mailto:salahadeencenterva@gmail.com">salahadeencenterva@gmail.com</a>
+    <a href="tel:+15402715155">540-271-5155</a>
+  </div>
+</section>
+
+<footer class="band foot">
+  <p>Based on the Salahadeen Center of Virginia organizational profile. Map by Zana Taher.</p>
+</footer>
+
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dt">
+  <button class="x" id="dx" type="button" aria-label="Close details">Close</button>
+  <p class="dbr" id="dbr"></p>
+  <h3 id="dt"></h3>
+  <p id="dd"></p>
+  <div id="dlink"></div>
+  <div id="dreq"></div>
+  <div id="dstory"></div>
+  <p class="dsrc" id="dsrc"></p>
+</aside>
+</main>
+<script>
+{
+const D={"themes": [{"id": "worship", "name": "Prayer and worship"}, {"id": "edu", "name": "Islamic education"}, {"id": "youth", "name": "Children and youth"}, {"id": "family", "name": "Women and families"}, {"id": "herit", "name": "Heritage and identity"}, {"id": "comm", "name": "Community and partnerships"}, {"id": "build", "name": "The building project"}], "branches": [{"id": "who", "name": "Who we are", "sn": "Who we are", "c": 2, "side": "L", "src": "1. Who We Are", "leaves": [{"t": "501(c)(3) nonprofit", "d": "Salahadeen Center of Virginia (SCV) is a 501(c)(3) nonprofit Islamic organization.", "g": ["comm"], "st": null, "u": null, "ul": null}, {"t": "Based in Harrisonburg, Virginia", "d": "SCV serves the Muslim community in Harrisonburg and the surrounding areas.", "g": ["comm"], "st": null, "u": null, "ul": null}, {"t": "Our mission", "d": "To serve the Muslim community through religious services, Islamic education, cultural preservation, youth development and community building.", "g": ["worship", "edu", "youth", "herit", "comm"], "st": null, "u": null, "ul": null}, {"t": "More than a place of worship", "d": "SCV believes a mosque should also be a center for education, family, faith and community.", "g": ["worship", "edu", "family", "comm"], "st": null, "u": null, "ul": null}]}, {"id": "do", "name": "What we do", "sn": "What we do", "c": 1, "side": "L", "src": "2. What We Do", "leaves": [{"t": "Islamic education", "d": "Sunday school, Quran studies and Islamic education for children.", "g": ["edu", "youth"], "st": null, "u": null, "ul": null}, {"t": "Religious activities", "d": "Ramadan programs, Iftar gatherings, lectures and community prayers.", "g": ["worship"], "st": null, "u": null, "ul": null}, {"t": "Youth development", "d": "Sports, leadership, mentoring and educational opportunities.", "g": ["youth"], "st": null, "u": null, "ul": null}, {"t": "Cultural preservation", "d": "Preserving our heritage, traditions and identity.", "g": ["herit"], "st": null, "u": null, "ul": null}, {"t": "Community building", "d": "Family activities, charitable initiatives and partnerships with other organizations.", "g": ["family", "comm"], "st": null, "u": null, "ul": null}]}, {"id": "why", "name": "Why we need a mosque", "sn": "Why build", "c": 4, "side": "L", "src": "3. Why Do We Need to Build a Mosque?", "leaves": [{"t": "A growing community", "d": "The Muslim community in Harrisonburg and the surrounding areas has grown over the years, and with it the need for a permanent place to worship, learn, gather and support one another.", "g": ["comm", "build"], "st": null, "u": null, "ul": null}, {"t": "Rented spaces today", "d": "SCV currently relies on rented spaces and facilities that do not fully meet the community’s growing needs.", "g": ["build"], "st": null, "u": null, "ul": null}, {"t": "No dedicated facility", "d": "There is no dedicated facility with enough space for regular prayers, children’s Islamic education, youth programs, family activities and community gatherings.", "g": ["worship", "edu", "youth", "family", "build"], "st": null, "u": null, "ul": null}, {"t": "An investment in our children", "d": "The next generation should grow up with a strong connection to their faith, access to Islamic education and a community they can call home.", "g": ["youth", "edu", "build"], "st": null, "u": null, "ul": null}]}, {"id": "allow", "name": "What a permanent mosque allows", "sn": "What it allows", "c": 7, "side": "L", "src": "3. Why Do We Need to Build a Mosque?", "leaves": [{"t": "A place for daily and Friday prayers", "d": "A welcoming place for daily prayers, Friday prayers and religious activities.", "g": ["worship"], "st": null, "u": null, "ul": null}, {"t": "Proper classrooms", "d": "Classrooms and educational facilities for children and youth.", "g": ["edu", "youth"], "st": null, "u": null, "ul": null}, {"t": "More Islamic education", "d": "Room to expand Islamic education, Quran studies and other learning opportunities.", "g": ["edu"], "st": null, "u": null, "ul": null}, {"t": "Spaces for women and families", "d": "Dedicated spaces for women, families and community programs.", "g": ["family", "comm"], "st": null, "u": null, "ul": null}, {"t": "Safe environments for youth", "d": "Safe and positive environments for youth development and activities.", "g": ["youth"], "st": null, "u": null, "ul": null}, {"t": "Stronger family ties", "d": "Bringing families together and strengthening relationships within the Muslim community.", "g": ["family", "comm"], "st": null, "u": null, "ul": null}]}, {"id": "proj", "name": "The mosque building project", "sn": "The project", "c": 3, "side": "R", "src": "4. Our Mosque Building Project", "leaves": [{"t": "March 2021: land purchased", "d": "Approximately 2.17 acres purchased at 42 Baxter Drive.", "g": ["build"], "st": "steps", "u": null, "ul": null}, {"t": "2022–2024: studies and drawings", "d": "Board approvals, surveying, engineering studies and architectural drawings completed.", "g": ["build"], "st": "steps", "u": null, "ul": null}, {"t": "2026: site plan approved", "d": "The site plan was completed and received city approval.", "g": ["build"], "st": "steps", "u": null, "ul": null}, {"t": "2026: groundbreaking began", "d": "Groundbreaking activities began.", "g": ["build"], "st": "steps", "u": null, "ul": null}, {"t": "2026: building design submitted", "d": "The building design was submitted for city review.", "g": ["build"], "st": "steps", "u": null, "ul": null}, {"t": "Estimated cost: $2,800,000", "d": "The estimated cost to complete the building is $2,800,000.", "g": ["build"], "st": "steps", "u": null, "ul": null}]}, {"id": "plan", "name": "Future plans", "sn": "Future plans", "c": 5, "side": "R", "src": "5. Our Future Plans", "leaves": [{"t": "Mosque", "d": "A permanent place for daily prayers, Friday prayers, Ramadan, Eid and Islamic programs.", "g": ["worship", "build"], "st": "parts", "u": null, "ul": null}, {"t": "Islamic school", "d": "Dedicated educational facilities for Quran, Islamic studies, Arabic and academic support.", "g": ["edu", "youth", "build"], "st": "parts", "u": null, "ul": null}, {"t": "Community center", "d": "A multipurpose facility for youth programs, family gatherings, cultural events, educational seminars and community activities.", "g": ["youth", "family", "herit", "comm", "build"], "st": "parts", "u": null, "ul": null}, {"t": "Expanded youth programs", "d": "SCV plans to expand its youth programs.", "g": ["youth"], "st": null, "u": null, "ul": null}, {"t": "Partnerships across America", "d": "SCV plans to strengthen partnerships with Islamic organizations across America.", "g": ["comm"], "st": null, "u": null, "ul": null}, {"t": "More for families", "d": "SCV plans to create more opportunities for families and future generations.", "g": ["family", "youth"], "st": null, "u": null, "ul": null}]}, {"id": "vis", "name": "Our vision", "sn": "Our vision", "c": 6, "side": "R", "src": "6. Our Vision", "leaves": [{"t": "A future for our community", "d": "“We are building more than a mosque; we are building a future for our community.”", "g": ["comm", "build"], "st": null, "u": null, "ul": null}, {"t": "An institution for generations", "d": "The goal is an institution that strengthens faith, educates children, supports families, preserves our heritage and serves generations to come.", "g": ["worship", "edu", "youth", "family", "herit"], "st": null, "u": null, "ul": null}, {"t": "A lasting legacy", "d": "“Together, we can build a lasting legacy, Insha’Allah.”", "g": ["comm", "build"], "st": null, "u": null, "ul": null}]}, {"id": "help", "name": "Take part", "sn": "Take part", "c": 8, "side": "R", "src": "6. Our Vision", "leaves": [{"t": "Donate", "d": "Individuals, families, Islamic centers and organizations are invited to support the project through donations. Contact SCV to give.", "g": ["build"], "st": "contact", "u": null, "ul": null}, {"t": "Become a partner", "d": "Islamic centers and organizations are invited to become part of the project through partnerships.", "g": ["comm", "build"], "st": "contact", "u": null, "ul": null}, {"t": "Volunteer", "d": "Individuals and families are invited to contribute volunteer work.", "g": ["comm", "build"], "st": "contact", "u": null, "ul": null}, {"t": "Contact SCV", "d": "Email SalahadeenCenterVA@gmail.com or call 540-271-5155.", "g": ["comm"], "st": "contact", "u": "https://salahadeencenterva.com", "ul": "Visit the website"}]}]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const R=Object.fromEntries(D.themes.map(r=>[r.id,r]));
+const SEC={steps:"the project timeline",parts:"the three components",contact:"contact details"};
+const all=[],byK={};
+D.branches.forEach(b=>b.leaves.forEach((l,i)=>{l.b=b;l.k=b.id+"-"+i;all.push(l);byK[l.k]=l}));
+const cnt=Object.fromEntries(D.themes.map(r=>[r.id,all.filter(l=>l.g.includes(r.id)).length]));
+let cur=null,last=null;
+
+$("#strata").innerHTML=D.branches.map(b=>`<button class="seg" type="button" style="--bc:var(--c${b.c});flex:${b.leaves.length}" data-b="${b.id}" title="${esc(b.name)}"><span>${esc(b.sn)}</span></button>`).join("");
+const grp=b=>`<div class="grp" id="g-${b.id}" style="--bc:var(--c${b.c})"><div class="br">${esc(b.name)}</div><div class="lvs">${b.leaves.map(l=>`<button type="button" class="lf${l.st?" st":""}" data-k="${l.k}">${esc(l.t)}</button>`).join("")}</div></div>`;
+["L","R"].forEach(s=>{$("#side"+s).innerHTML=D.branches.filter(b=>b.side===s).map(grp).join("")});
+$("#chips").innerHTML=D.themes.map(r=>`<button type="button" class="chip" data-r="${r.id}" aria-pressed="false">${esc(r.name)} <b>${cnt[r.id]}</b></button>`).join("");
+
+const map=$("#map"),svg=$("#wires"),root=$("#root"),fnote=$("#fnote");
+const DEF="Tap any item for details. A solid dot means there is more about it below the map.";
+fnote.textContent=DEF;
+const wide=matchMedia("(min-width:1180px)");
+const path=(x1,y1,x2,y2,w,c,dim)=>{const xm=(x1+x2)/2;return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}C${xm.toFixed(1)} ${y1.toFixed(1)} ${xm.toFixed(1)} ${y2.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" style="stroke:${c};stroke-width:${w}px;opacity:${dim?.18:.9}"/>`};
+function wires(){
+  if(!wide.matches){svg.innerHTML="";return}
+  const m=map.getBoundingClientRect(),rr=root.getBoundingClientRect();let h="";
+  map.querySelectorAll(".grp").forEach(g=>{
+    const L=g.parentNode.id==="sideL",c=g.style.getPropertyValue("--bc"),br=g.querySelector(".br").getBoundingClientRect();
+    const y0=rr.top+rr.height/2-m.top,yb=br.top+br.height/2-m.top;
+    h+=path((L?rr.left:rr.right)-m.left,y0,(L?br.right:br.left)-m.left,yb,3,c,cur&&g.classList.contains("off"));
+    const bx=(L?br.left:br.right)-m.left;
+    g.querySelectorAll(".lf").forEach(el=>{const r=el.getBoundingClientRect();h+=path(bx,yb,(L?r.right:r.left)-m.left,r.top+r.height/2-m.top,1.6,c,cur&&!el.classList.contains("hit"))});
+  });
+  svg.innerHTML=h;
+}
+new ResizeObserver(wires).observe(map);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(wires);
+wide.addEventListener?.("change",wires);
+
+function filter(id){
+  cur=cur===id?null:id;
+  document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String(c.dataset.r===cur)));
+  map.classList.toggle("filtering",!!cur);
+  map.querySelectorAll(".lf").forEach(el=>el.classList.toggle("hit",!!cur&&byK[el.dataset.k].g.includes(cur)));
+  map.querySelectorAll(".grp").forEach(g=>g.classList.toggle("off",!!cur&&!g.querySelector(".hit")));
+  if(cur){fnote.innerHTML=`<b>${cnt[cur]} items</b> relate to ${esc(R[cur].name.toLowerCase().replace("islamic","Islamic"))}.`}else  fnote.textContent=DEF;
+  wires();
+}
+const drawer=$("#drawer"),bd=$("#backdrop");
+function openLeaf(l,el){
+  last=el;drawer.style.setProperty("--bc",`var(--c${l.b.c})`);
+  $("#dbr").textContent=l.b.name;$("#dt").textContent=l.t;$("#dd").textContent=l.d;$("#dsrc").textContent="From the organizational profile, section "+l.b.src;
+  $("#dlink").innerHTML=l.u?`<a class="golink" href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.ul)}</a>`:"";
+  $("#dreq").innerHTML=l.g.length?`<p class="dsrc">Themes</p><div class="tags">${l.g.map(g=>`<span>${esc(R[g].name)}</span>`).join("")}</div>`:"";
+  $("#dstory").innerHTML=l.st?`<button type="button" class="jump" data-go="${l.st}">Go to ${SEC[l.st]}</button>`:"";
+  drawer.classList.add("open");drawer.setAttribute("aria-hidden","false");bd.hidden=false;$("#dx").focus();
+}
+function closeD(){drawer.classList.remove("open");drawer.setAttribute("aria-hidden","true");bd.hidden=true;if(last)last.focus({preventScroll:true})}
+function goStory(id){closeD();const c=document.getElementById(id);if(!c)return;c.scrollIntoView({behavior:"smooth",block:"start"});c.classList.add("flash");setTimeout(()=>c.classList.remove("flash"),1600)}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-go],.lf,.chip,.seg");if(!t)return;
+  if(t.dataset.go){e.preventDefault();goStory(t.dataset.go)}
+  else if(t.classList.contains("lf"))openLeaf(byK[t.dataset.k],t);
+  else if(t.classList.contains("chip"))filter(t.dataset.r);
+  else if(t.classList.contains("seg")){const g=document.getElementById("g-"+t.dataset.b);g.scrollIntoView({behavior:"smooth",block:"center"})}
+});
+$("#dx").addEventListener("click",closeD);bd.addEventListener("click",closeD);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawer.classList.contains("open"))closeD()});
+wires();
+}
+</script>
+</body>
+</html>
