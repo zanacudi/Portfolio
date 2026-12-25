@@ -64,7 +64,7 @@ section .lead{color:var(--ink-soft);margin:6px 0 14px;max-width:760px}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 footer{color:var(--ink-faint);font-size:.85rem;padding:30px 0 34px}
 @media (max-width:900px){.mm{grid-template-columns:1fr}.mm-panel{border-left:0;border-top:1px solid var(--line);max-height:none}.three{grid-template-columns:1fr}}
-@media (max-width:600px){.wrap{padding:0 12px}.hero{padding-top:14px}.id{gap:12px}.id img{width:96px;padding:6px}.id p{display:none}.mm{margin-top:12px}.mm-stage{height:min(58vh,470px)}.mm-hint{right:64px}.steps li{grid-template-columns:1fr}}
+@media (max-width:600px){.wrap{padding:0 12px}.hero{padding-top:14px}.id{gap:12px}.id img{width:96px;padding:6px}.id p{display:none}.mm{margin-top:12px}.mm-stage{height:min(58vh,470px)}.mm-zoom{flex-direction:row}.mm-hint{right:164px}.steps li{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
@@ -137,10 +137,14 @@ const flat=s=>s.replace(/\n/g,' ');
 function el(tag,at,par){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in at)e.setAttribute(k,at[k]);if(par)par.appendChild(e);return e;}
 const branchOf=id=>{const n=byId[id];return !n._p?null:(n._p===MM?n:n._p);};
 const slots=b=>(fold[b.id]?1:b.children.length)+0.9;
-function apply(){g.setAttribute('transform','translate('+view.x+','+view.y+') scale('+view.k+')');}
+function apply(){ // keep the middle of the pane over the map, so it can never be dragged out of sight
+  const b=g.getBBox();if(b.width){const k=view.k,mx=Math.min(W*.3,b.width*k*.3),my=Math.min(H*.3,b.height*k*.3);
+    view.x=Math.min(W/2-b.x*k-mx,Math.max(W/2-(b.x+b.width)*k+mx,view.x));
+    view.y=Math.min(H/2-b.y*k-my,Math.max(H/2-(b.y+b.height)*k+my,view.y));}
+  g.setAttribute('transform','translate('+view.x+','+view.y+') scale('+view.k+')');}
 function size(){const r=svg.getBoundingClientRect();W=Math.max(r.width,200);H=Math.max(r.height,200);svg.setAttribute('viewBox','0 0 '+W+' '+H);}
-function frame(b,max){const p=16,k=Math.min((W-2*p)/b.width,(H-2*p-(small.matches?0:18))/b.height,max);
-  view={k:k,x:W/2-(b.x+b.width/2)*k,y:(H-(small.matches?0:18))/2-(b.y+b.height/2)*k};apply();}
+function frame(b,max){const p=16,k=Math.min((W-2*p)/b.width,(H-2*p-(small.matches?46:18))/b.height,max);
+  view={k:k,x:W/2-(b.x+b.width/2)*k,y:(H-(small.matches?46:18))/2-(b.y+b.height/2)*k};apply();}
 function fit(){frame(g.getBBox(),1.6);}
 function zoomAt(f,px,py){if(px===undefined){px=W/2;py=H/2;}
   const k=Math.min(4,Math.max(0.25,view.k*f));f=k/view.k;view={x:px-(px-view.x)*f,y:py-(py-view.y)*f,k:k};apply();}
@@ -160,8 +164,8 @@ function drawOnce(push){
   const terr=el('g',{},g),wire=el('g',{},g),nodes=el('g',{},g),boxes=[],sb=branchOf(sel);
   br.forEach(b=>{
     const w=slots(b)/tot*2*Math.PI,a0=a,am=a+w/2,open=!fold[b.id];a+=w;
-    let far=open?R2:R1;const gb=groups[b.id]=[];
-    const B=pt(R1,am),s0=pt(R0-4,am-.2),c1=pt(R0+45,am-.35),c2=pt(R1-60,am);
+    let far=open?R2:R1+(push[b.id]||0);const gb=groups[b.id]=[];
+    const rb=R1+(push[b.id]||0),B=pt(rb,am),s0=pt(R0-4,am-.2),c1=pt(R0+45,am-.35),c2=pt(rb-60,am);
     el('path',{d:`M${s0.x},${s0.y}C${c1.x},${c1.y} ${c2.x},${c2.y} ${B.x},${B.y}`,stroke:b.color,'stroke-width':8,fill:'none','stroke-linecap':'round',opacity:.9},wire);
     const kids=Math.sin(am)>.5?b.children.slice().reverse():b.children; // lower branches read left to right
     if(open)kids.forEach((c,i)=>{
@@ -172,7 +176,7 @@ function drawOnce(push){
     });
     const n=24,arc=(r,f,t)=>Array.from({length:n+1},(_,i)=>{const p=pt(r,f+(t-f)*i/n);return p.x.toFixed(1)+','+p.y.toFixed(1);}).join('L');
     el('path',{d:'M'+arc(far+34,a0+.02,a0+w-.02)+'L'+arc(R0+34,a0+w-.02,a0+.02)+'Z',fill:b.color,'fill-opacity':sb===b?.14:.06},terr);
-    gb.push(pill(nodes,b,B));
+    const pe=pill(nodes,b,B);gb.push(pe);boxes.push({id:b.id,r:rb,b:pe.getBBox()});
   });
   const gr=el('g',{class:'mm-hit',tabindex:0,role:'button','aria-label':flat(MM.label),'data-id':'root'},nodes),on=sel==='root';
   el('circle',{r:R0,fill:MM.color,stroke:on?'#f8b84e':'#fff','stroke-width':on?4:3},gr);
