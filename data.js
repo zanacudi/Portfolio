@@ -255,7 +255,6 @@ const MISC = [
 
 const CONTACT = [
   { label: "Email", href: "mailto:zanacudi@gmail.com" },
-  { label: "Phone", href: "tel:+13035207197" },
   { label: "LinkedIn", href: "https://www.linkedin.com/in/zanat/" },
   { label: "Google Scholar", href: "https://scholar.google.com/citations?user=_UwpVEkAAAAJ&hl=en&oi=ao" },
   { label: "YouTube", href: "https://www.youtube.com/@zanajtaher" }
