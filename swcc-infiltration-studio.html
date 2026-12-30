@@ -26,6 +26,7 @@
 <header class="hero"><div class="wrap">
   <h1>SWCC Studio: how fine and coarse soils hold and pass water</h1>
   <p>Put a fine soil on a coarse one and the contact can do two opposite jobs. While the ground is unsaturated, the coarse soil&rsquo;s large pores are empty and it conducts less than the fine soil, so water is held in the fine layer: a <b>capillary barrier keeps water out</b> of the coarse layer. Once seepage saturates the contact, the coarse soil conducts far more, so water passes freely into it while its pores stay small enough to hold the fine particles back: a <b>filter lets water in</b> but not the soil. The map shows where each job is used, and the seven views below work through it.</p>
+  <p class="hero-why">Recent field and lab studies on mine waste covers keep running into the same problems. <a href="#why">Six of them, and the view that lets you test each one</a>, are set out after the views.</p>
   <div class="mm" id="mm">
     <div class="mm-stage">
       <svg id="mmSvg" aria-label="Mind map of where fine and coarse soil contacts are used. Each keyword is a button."></svg>
@@ -379,6 +380,54 @@
         </div>
       </div>
     </div>
+  </section>
+
+  <!-- ============================ WHY THIS STUDIO ============================ -->
+  <section class="card why" id="why">
+    <h2>Six problems recent studies keep meeting, and where the studio helps</h2>
+    <p class="why-intro">Field and lab work from 2025 and 2026 on tailings, waste rock and spent ore covers points to the same few weak spots in how we use water retention curves. Each card below names one problem, the open-access study that shows it, and the view where you can try it on your own numbers. The studio is for learning and first screening; it does not replace site testing or a calibrated model.</p>
+    <ol class="why-list">
+      <li>
+        <h3>The wet end of the curve is hard to measure, and it is where a barrier works</h3>
+        <p class="why-ev">Morales and colleagues compiled curves for 39 spent ore samples from seven heap leach dumps. The pressure plate gave no data below 10 kPa, so it could not define the air-entry value. Where a Tempe cell reached lower suctions, air entry sat between 1 and 5 kPa.</p>
+        <p class="why-fix"><b>In the studio:</b> the <a href="#barrier">capillary barrier</a> view puts the silt loam over sand crossover at about 15 cm of suction, or 1.5 kPa, inside the range the pressure plate missed. In <a href="#curves">Compare soils</a> you can add an air-entry suction or change 1/&alpha; and watch where the two conductivity curves cross.</p>
+      </li>
+      <li>
+        <h3>Predictions hinge on a few curve parameters that are often estimated</h3>
+        <p class="why-ev">Riquelme and Vidal ran 3,000 HYDRUS-1D simulations of filtered tailings in northern Chile. The shape parameter n, the saturated water content and the starting water content changed the results most.</p>
+        <p class="why-fix"><b>In the studio:</b> <a href="#curves">Compare soils</a> lets you edit n, &theta;<sub>s</sub> and the other van Genuchten parameters and see both curves move. The <a href="#run">infiltration run</a> and the barrier view both let you set the starting suction.</p>
+      </li>
+      <li>
+        <h3>Fines that get into the coarse layer weaken the barrier</h3>
+        <p class="why-ev">Sun and colleagues mixed fine sand, silt or diatomite into the coarse layer of a capillary barrier in column tests. The barrier failed once the added particles were finer than the fine layer and the mix passed a volume ratio of 1:0.3, coarse to fines.</p>
+        <p class="why-fix"><b>In the studio:</b> in the <a href="#barrier">capillary barrier</a> view, swap the sand under the silt loam for loamy sand, sandy loam or loam. The crossover moves from about 15 cm to 17, 25 and 37 cm, so water breaks through while the soil is drier, and the water held at breakthrough falls. The studio uses whole texture classes, so it shows the trend, not the mix at which a real barrier fails.</p>
+      </li>
+      <li>
+        <h3>A storage layer over tailings needs the right soil, and models can still miss the field</h3>
+        <p class="why-ev">Subotskaya and Breckenridge designed an evapotranspiration cover for a copper and molybdenum tailings facility in Armenia. Of 25 borrow soils, one with 45 to 80% fines over a coarse capillary break gave near-zero modelled infiltration into the tailings over 10 years. The model matched the size of the moisture changes but not the fast spring responses measured in the field.</p>
+        <p class="why-fix"><b>In the studio:</b> the <a href="#barrier">capillary barrier</a> view gives the water the fine layer holds at breakthrough and how much room it has from its starting suction, for any thickness. The <a href="#run">infiltration run</a> shows the wetting front reaching the contact over time. Evaporation and plants are left out, so the studio covers the storage half of a store-and-release cover, not the release half.</p>
+      </li>
+      <li>
+        <h3>Snowmelt and ponding, not only rain, drive seepage into mine waste</h3>
+        <p class="why-ev">Hay and colleagues combined lidar snow surveys and infiltration tests at the former Pitch uranium mine. Seepage into the rock stockpiles came mainly from wind-drifted snow melting on flat benches and in ditches, not from the steep slopes.</p>
+        <p class="why-fix"><b>In the studio:</b> the <a href="#run">infiltration run</a> can switch the top of the column from rain to ponded water, so you can compare light rain with standing water on the same layered cover and see when the contact breaks through. The column is one-dimensional, so it stands for a point on a bench or in a ditch, not the slope.</p>
+      </li>
+      <li>
+        <h3>Field-saturated conductivity depends on the test method</h3>
+        <p class="why-ev">Autovino and colleagues ran a single-ring pressure infiltrometer and the automated SATURO side by side at three sites. The two agreed at one site. At the other two, SATURO gave a lower mean, for example 175 against 294 mm/h, likely because of its pumping limit.</p>
+        <p class="why-fix"><b>In the studio:</b> every conductivity curve starts from K<sub>s</sub>. Change it in <a href="#curves">Compare soils</a> and the whole curve shifts. Halving or doubling the sand&rsquo;s K<sub>s</sub> moves the silt loam over sand crossover from about 15 cm to 13 or 17 cm.</p>
+      </li>
+    </ol>
+    <h3 class="why-src-h">The studies</h3>
+    <ul class="refs">
+      <li>Autovino, D., Bagarello, V., Basile, A., Caltabellotta, G., De Mascellis, R., Fusco, M., and Iovino, M. (2025). Comparison of the single-ring pressure infiltrometer and SATURO methods for determination of field-saturated soil hydraulic conductivity. <i>Vadose Zone Journal</i>, 24, e70026. <a href="https://doi.org/10.1002/vzj2.70026">doi:10.1002/vzj2.70026</a></li>
+      <li>Hay, M., Zhan, G., Wykoff, D., Lundvall, E., Silverman, D., Jackson, T., Osores, O., and Brown, A. (2026). Quantifying rock stockpile infiltration for effective cover design: novel approaches to water management at the former Pitch uranium mine. <i>Mine Closure 2026</i>, Australian Centre for Geomechanics. <a href="https://doi.org/10.36487/ACG_repo/2615_59">doi:10.36487/ACG_repo/2615_59</a></li>
+      <li>Morales, C., P&eacute;rez, C., Orellana, T., and Lonc&oacute;n, D. (2025). Partially saturated behavior of spent ore materials. <i>4th Pan-American Conference on Unsaturated Soils (PanAm UNSAT 2025)</i>, Ottawa. <a href="https://www.issmge.org/uploads/publications/62/138/PanAm-Unsat-2025-150.pdf">issmge.org</a></li>
+      <li>Riquelme, J.I., and Vidal, K. (2025). Local sensitivity analysis of fitting parameters for the water retention curve in unsaturated flow models in filtered tailings. <i>Paste 2025</i>, Australian Centre for Geomechanics, 565&ndash;576. <a href="https://doi.org/10.36487/ACG_repo/2555_40">doi:10.36487/ACG_repo/2555_40</a></li>
+      <li>Subotskaya, Y., and Breckenridge, L. (2025). Evapotranspiration cover design optimization: a case study. <i>IMWA 2025 proceedings</i>, International Mine Water Association. <a href="https://imwa.info/docs/imwa_2025/IMWA2025_Subotskaya_897.pdf">imwa.info</a></li>
+      <li>Sun, C., Yang, J., Liu, Q., Wu, Y., and Miao, J. (2025). The effect of admixing different types of fine particles into the coarse-grained layer on a capillary barrier cover&rsquo;s water storage capacity: a laboratory study. <i>Sustainability</i>, 17(22), 10301. <a href="https://doi.org/10.3390/su172210301">doi:10.3390/su172210301</a></li>
+    </ul>
+    <p class="hint">Not in the studio yet: evaporation and plant water use, preferential flow, and two-dimensional flow on slopes.</p>
   </section>
 
   <!-- ============================ HOW IT WORKS ============================ -->

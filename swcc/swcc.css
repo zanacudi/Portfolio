@@ -247,3 +247,19 @@ div.app{border-style:dashed; background:transparent}
 .mm-key i{display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:7px; vertical-align:-1px}
 @media (max-width:900px){ .mm{grid-template-columns:1fr} .mm-stage{height:440px} .mm-panel{border-left:0; border-top:1px solid var(--line); max-height:none} }
 @media (max-width:560px){ .mm-stage{height:400px} .mm-hint{right:56px; font-size:.68rem} }
+
+/* why this studio: problems from recent studies */
+.hero p.hero-why{font-size:.92rem; margin-top:10px}
+.hero p.hero-why a{color:#93c5fd}
+.why{margin-top:8px}
+.why h2{font-size:1.2rem; margin-bottom:6px}
+.why-intro{color:var(--ink-soft); margin:0 0 14px; max-width:860px}
+.why-list{list-style:none; counter-reset:why; display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin:0; padding:0}
+.why-list li{counter-increment:why; border:1px solid var(--line); border-radius:12px; padding:14px 16px 14px 50px; position:relative; background:#fff}
+.why-list li::before{content:counter(why); position:absolute; left:14px; top:14px; width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff; font-weight:700; font-size:.82rem; display:flex; align-items:center; justify-content:center}
+.why-list h3{font-size:1rem; margin-bottom:6px}
+.why-list p{margin:6px 0 0; font-size:.9rem}
+.why-ev{color:var(--ink-soft)}
+.why-fix{background:var(--teal-wash); border-radius:8px; padding:8px 10px}
+.why-src-h{font-size:.95rem; margin:18px 0 4px}
+@media (max-width:800px){ .why-list{grid-template-columns:1fr} }
